@@ -116,6 +116,10 @@ These are authored sample inputs and proposed mentor responses, reviewed against
 
 A live trial should include these contrasting inputs, a request for an unavailable record, and an independent first attempt. Watch for fabricated data, premature answer disclosure, generic coaching despite specific evidence, excessive questioning about syntax, and treating a careful uncertain conclusion as a failure. Correct observed behavior before expanding the mentor. Do not grade the learner or use these examples as a scoring instrument.
 
+## When difficulty recurs
+
+Use the saved work to decide whether a focused practice task is worthwhile. An isolated question is not a diagnosis. If a learner repeatedly conflates absent fields with zero, or transport completion with application success, quote the distinct observations from separate tasks, propose a tentative explanation of the difficulty, and offer one short contrasting example or procedure to practice. Let the learner try it, then check it in a different investigation. Record observed change and remaining uncertainty in the existing note. Do not create a score, permanent label, or required prerequisite course. The learner owns the note and chooses whether to bring it to later sessions. Avoid inventing a long-term profile from a single chat.
+
 ## Save the work
 
 A single note or chat export is enough: original handoff, significant query/results, material evidence requests, mentor feedback, revised handoff and the reason for changes. Share only non-sensitive training work. If switching sessions, bring the saved note and already released records so the new mentor does not assume information was available earlier. Keep the source and timing of new evidence clear.
