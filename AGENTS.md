@@ -6,6 +6,8 @@ Training material for network analysts. The deliverable is **lessons someone can
 
 Read [README.md](README.md), [COURSE.md](COURSE.md), and [ROADMAP.md](ROADMAP.md) before starting. That is the whole context.
 
+**Use real analytical tools.** Security Onion is the reference laboratory, supplied by the learner through an authorized work lab, a home lab, or a personally rented cloud VM. Do not extend the custom SOC/Kibana replica, query engine, or simulated dashboards. Preserve existing simulators as historical/prototype material, not a required learning path or alternative product. Focus new work on importable datasets, meaningful investigations, technical explanations, tool-independent evidence/feedback, and a minimal verified setup path. A cloud setup is an access fallback, not a cloud-administration course. Do not provision paid resources without explicit approval.
+
 ## The rule that matters most
 
 **This project has been damaged by over-process.** It once had a governance guide, three named roles, an ADR workflow, decision registers, design-studio handoffs, and a peer-review gate — for a repository maintained by one person. It accumulated 5,000 lines of documentation around 275 lines of training material.
