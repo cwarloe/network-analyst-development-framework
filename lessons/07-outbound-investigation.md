@@ -28,7 +28,7 @@ Give your handoff to a reviewer. Ask for operational records you need, explainin
 
 After new evidence arrives, preserve a revised handoff and explain why your recommendation changed or did not. Respond to specific reviewer feedback with a further revision if useful. Keep the original.
 
-Normal references are available: [ATF](../atf/README.md), [indexed field mappings](field-names.md), [groupby primer](security-onion-groupby-primer.md), [Hunt documentation](https://docs.securityonion.net/en/3/main/hunt/). Note help used; no scores or mandatory query checklist.
+Normal references are available: [ATF](../atf/README.md), [indexed field mappings](field-names.md), [groupby primer](security-onion-groupby-primer.md) (contains worked results from these captures; use a generic syntax explanation from the mentor instead before an unseen attempt), [Hunt documentation](https://docs.securityonion.net/en/3/main/hunt/). Note help used; no scores or mandatory query checklist.
 
 ## Transfer
 
