@@ -1,0 +1,10 @@
+# Analyst Technical Fluency (ATF)
+[Open the console](https://cwarloe.github.io/network-analyst-development-framework/atf/)
+
+Optional preparation and ongoing reference for NADF. Start with the evidence an analyst sees **after Security Onion ingestion and Elasticsearch indexing**. Hunt and Kibana fields, search behavior, and visibility limits are the center of gravity. Native logs and packets are supporting pivots only when they explain indexed artifacts. Do not build a certification curriculum, linear course, scored quiz, system-administration course, or claim validated competence.
+
+v0.3: 240 mapped concepts, 27 worked examples, 16 normal-behavior patterns, 8 missing-evidence scenarios with 24 possible worlds, plus TCP and KQL mini-labs. The inventory and priorities are provisional. All records are synthetic selected-field excerpts, not production exports. Zeek fields follow [NADF's version-specific mapping](../lessons/field-names.md); Suricata and endpoint integrations need deployment-specific verification. Do not enter workplace-sensitive data. Ledger is local browser storage; export for backup; no import yet.
+
+Source: index.html embeds knowledge-map.json and atlas-labs.json for offline use. Keep copies synchronized. Test actual rendered UI at phone and desktop widths before claiming browser compatibility. Validate real sensor records before presenting examples as real. No scores; support discovery, explanation, and evidence pivots.
+
+Next: prioritize indexed Zeek conn/dns/ssl/http and Suricata alerts; validate field mappings for the deployed Security Onion release and build more cross-document pivot exercises. Keep the technical mechanism only as deep as needed to interpret evidence. NADF lessons retain ownership of analytical judgment.
