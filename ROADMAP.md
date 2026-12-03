@@ -16,6 +16,10 @@ If you can only get one person for one hour, run [lesson 01](lessons/01-what-the
 
 Everything else here is guesswork until this happens once.
 
+### Real laboratory direction
+
+Stop developing the SOC replica. For the next technical trial, use a learner-owned or authorized Security Onion laboratory and the existing [real-tool capture exercise](lab/README.md#from-augmented-soc-to-actual-indexed-evidence). If no suitable lab is available, validate one inexpensive x86-64 cloud Import installation with the official installer, private access, and a reproducible minimal setup before publishing scripts or prices. No paid provisioning without approval. Do not build a parallel simulator or managed hosting service. Prioritize verified datasets and actual learner work over platform features.
+
 ## 2. Rework lesson 07 against real adversary traffic — needs your connection, not mine
 
 Lesson 07 uses lab-generated shapes and says so. Reworking it against genuine captured intrusion traffic is the natural next version.
