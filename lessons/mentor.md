@@ -4,7 +4,7 @@ Use this alongside your own authorized Security Onion lab. A human mentor can fo
 
 ## Start a mentor session
 
-Open a fresh conversation in an AI assistant you already use. Copy the instruction below into it. Supply the case assignment (link or file) and, for the reviewer only, the separate case reviewer companion if available. For Investigation 07 use the [learner assignment](07-outbound-investigation.md) and [reviewer companion (spoilers)](07-outbound-reviewer.md). Do not read the reviewer file yourself before attempting the case. If the AI cannot retrieve the companion, it must not invent supplemental records; it may coach from the evidence you supply or ask you to attach the file without reading it. A human can also hold the companion and respond to evidence requests.
+Open a fresh conversation in an AI assistant you already use. Copy the instruction below into it. Supply the case assignment (link or file) and, for the reviewer only, the separate case reviewer companion if available. For Investigation 06 use the [application-failure assignment](06-application-investigation.md) and [reviewer companion (spoilers)](06-application-reviewer.md); for Investigation 07 use the [outbound assignment](07-outbound-investigation.md) and [reviewer companion (spoilers)](07-outbound-reviewer.md). Do not read the reviewer file yourself before attempting the case. If the AI cannot retrieve the companion, it must not invent supplemental records; it may coach from the evidence you supply or ask you to attach the file without reading it. A human can also hold the companion and respond to evidence requests.
 
 ```text
 Act as my network-analysis mentor, not as a SOC platform or answer engine.
