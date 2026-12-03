@@ -1,0 +1,359 @@
+{
+  "atlas": [
+    {
+      "id": "A01",
+      "title": "Periodic outbound HTTPS",
+      "concept": "OPS-01",
+      "artifact": "14:00:00 192.0.2.10 → 198.51.100.20:443 320 B\n14:01:00 same endpoints 318 B\n14:02:00 same endpoints 322 B",
+      "normal": "A monitoring agent checks service health every minute.",
+      "overlap": "Regular malicious communications may look similar.",
+      "pivot": "Compare originating process, expected destination, peer hosts and historical baseline."
+    },
+    {
+      "id": "A02",
+      "title": "Repeated unsuccessful connections",
+      "concept": "OPS-04",
+      "artifact": "192.0.2.10 → 198.51.100.20:443 S0\nSame destination, three attempts",
+      "normal": "A client retries an unavailable service.",
+      "overlap": "Scanning and failed malicious communications can also produce repeated attempts.",
+      "pivot": "Compare destination diversity, application retry timing and sensor coverage. S0 means no reply observed."
+    },
+    {
+      "id": "A03",
+      "title": "Unfamiliar CDN alias",
+      "concept": "DNS-03",
+      "artifact": "query: portal.example.com\nanswers: edge.example.net, 203.0.113.24",
+      "normal": "A CNAME points to a legitimate CDN hostname.",
+      "overlap": "Unexpected alias relationships can also lead to malicious infrastructure.",
+      "pivot": "Trace the original query, full alias chain, application owner and follow-on destination."
+    },
+    {
+      "id": "A04",
+      "title": "Connection without new DNS event",
+      "concept": "DNS-02",
+      "artifact": "12:00 portal.example.com → 203.0.113.24 TTL=300\n12:02 TLS connection to 203.0.113.24",
+      "normal": "An unexpired cached DNS answer is reused.",
+      "overlap": "Direct-IP access or alternative name-resolution paths may also produce this pattern.",
+      "pivot": "Extend the time window and inspect resolver and endpoint visibility."
+    },
+    {
+      "id": "A05",
+      "title": "Redirect to another domain",
+      "concept": "WEB-04",
+      "artifact": "HTTP 302\nLocation: https://login.example.org/",
+      "normal": "An application redirects to its expected identity provider.",
+      "overlap": "Unexpected redirects may lead to phishing or unauthorized destinations.",
+      "pivot": "Compare configured identity provider and preceding request; follow the subsequent destination."
+    },
+    {
+      "id": "A06",
+      "title": "Large outbound transfer",
+      "concept": "OPS-07",
+      "artifact": "Flow: 900 MB client to server; 8 MB server to client; 02:00 UTC",
+      "normal": "A scheduled backup transfers changed files.",
+      "overlap": "Unauthorized transfer can resemble the same traffic shape.",
+      "pivot": "Identify process, authorized backup target, job record and source data. Volume is not content."
+    },
+    {
+      "id": "A07",
+      "title": "Service launches a child process",
+      "concept": "WIN-01",
+      "artifact": "Endpoint event: services.exe → agent.exe",
+      "normal": "Windows Service Control Manager starts an installed agent.",
+      "overlap": "Unexpected services or misleading executable names may also produce familiar process trees.",
+      "pivot": "Inspect full executable path, service configuration, signer, command line and installation history."
+    },
+    {
+      "id": "A08",
+      "title": "Successful network logon",
+      "concept": "WIN-03",
+      "artifact": "Windows 4624; LogonType=3; account=svc-backup",
+      "normal": "An authorized service authenticates to a network resource.",
+      "overlap": "Unexpected account or host using network credentials may be concerning.",
+      "pivot": "Compare account purpose, host, logon ID and associated access; type 3 is not an interactive desktop session."
+    },
+    {
+      "id": "A09",
+      "title": "Many DNS NXDOMAIN responses",
+      "concept": "DNS-04",
+      "artifact": "app1.example.com NXDOMAIN\napp1.corp.example.com NOERROR",
+      "normal": "A resolver tries suffixes for a short name.",
+      "overlap": "Malicious domain-generation activity can also produce many failures.",
+      "pivot": "Inspect query sequence, name structure, resolver settings and generating process. NXDOMAIN alone is not a verdict."
+    },
+    {
+      "id": "A10",
+      "title": "Frequent Kerberos service tickets",
+      "concept": "AUTH-01",
+      "artifact": "KDC service-ticket requests from workstation for cifs/files.example.com",
+      "normal": "A user accesses network file shares; clients request service tickets as needed.",
+      "overlap": "Unexpected service-ticket requests may indicate unusual account activity.",
+      "pivot": "Compare principal, requested service, host role, timing and established baseline."
+    },
+    {
+      "id": "A11",
+      "title": "Ports change on successive HTTPS sessions",
+      "concept": "NET-06",
+      "artifact": "192.0.2.10:53124 → 198.51.100.20:443\n192.0.2.10:53125 → 198.51.100.20:443",
+      "normal": "Clients use temporary source ports for separate sessions.",
+      "overlap": "Unusual destination services or process activity can still warrant investigation.",
+      "pivot": "Distinguish source from destination ports and group using complete tuples."
+    },
+    {
+      "id": "A12",
+      "title": "Scheduled internal scan",
+      "concept": "OPS-06",
+      "artifact": "Authorized scanner → many internal hosts; repeated TCP SYNs",
+      "normal": "A vulnerability scanner enumerates services during a scheduled job.",
+      "overlap": "Unauthorized scanning may have the same packet-level shape.",
+      "pivot": "Verify scanner asset identity, authorized schedule, scope and job records."
+    },
+    {
+      "id": "A13",
+      "title": "TLS certificate absent from logs",
+      "concept": "TLS-02",
+      "artifact": "TLS 1.3 connection; ClientHello visible; no certificate record",
+      "normal": "TLS 1.3 encrypts the certificate message in a typical full handshake.",
+      "overlap": "Other visibility problems may produce the same missing field.",
+      "pivot": "Inspect protocol version, capture completeness and decryption availability; absence is not proof of evasion."
+    },
+    {
+      "id": "A14",
+      "title": "Burst of outbound update traffic",
+      "concept": "OPS-02",
+      "artifact": "Several workstations contact the same update CDN within minutes",
+      "normal": "Automated update checks and downloads occur on a common schedule.",
+      "overlap": "Compromised software or unauthorized downloads can also be distributed widely.",
+      "pivot": "Verify update agent, expected vendor endpoints and change records; compare peers."
+    },
+    {
+      "id": "A15",
+      "title": "Repeated SSH authentication failures",
+      "concept": "LIN-04",
+      "artifact": "sshd: Failed publickey for svc-sync; repeated at scheduled interval",
+      "normal": "An automated synchronization job has stale or invalid credentials.",
+      "overlap": "Unauthorized login attempts can also produce authentication failures.",
+      "pivot": "Compare source, account, job schedule, accepted logins and key-change history."
+    },
+    {
+      "id": "A16",
+      "title": "TLS hostname differs from destination IP ownership",
+      "concept": "TLS-01",
+      "artifact": "ssl.server_name: portal.example.com\ndestination.ip: 203.0.113.24",
+      "normal": "A hosted application uses shared infrastructure operated by another provider.",
+      "overlap": "Unexpected service relationships can also warrant investigation.",
+      "pivot": "Correlate DNS answer, known hosting relationship, certificate evidence when visible and application context."
+    }
+  ],
+  "labs": [
+    {
+      "id": "L01",
+      "title": "DNS absence",
+      "concept": "DNS-02",
+      "observed": "12:02 TLS connection to 203.0.113.24",
+      "variants": [
+        {
+          "name": "Cache hit",
+          "truth": "Earlier DNS answer at 12:00; TTL 300. No new DNS at 12:02.",
+          "limit": "A DNS lookup need not traverse the network for every connection.",
+          "pivot": "Inspect earlier answers and client cache context."
+        },
+        {
+          "name": "Outside sensor view",
+          "truth": "DNS lookup occurred on a resolver path not monitored here.",
+          "limit": "No DNS log at this sensor does not establish no lookup.",
+          "pivot": "Inspect resolver logs or another sensor."
+        },
+        {
+          "name": "Direct IP",
+          "truth": "Application uses the destination IP directly; no name lookup is needed for this connection.",
+          "limit": "No DNS event is expected in this scenario, but the observation alone cannot distinguish it.",
+          "pivot": "Check process and application configuration."
+        }
+      ]
+    },
+    {
+      "id": "L02",
+      "title": "TCP return path",
+      "concept": "PATH-02",
+      "observed": "SYN → SYN retry → ; observed conn.state S0",
+      "variants": [
+        {
+          "name": "No reply sent",
+          "truth": "Server unavailable or traffic filtered upstream.",
+          "limit": "The absence is a property of this observed exchange; exact fault remains unknown.",
+          "pivot": "Check server and firewall records."
+        },
+        {
+          "name": "Return path hidden",
+          "truth": "Server sends SYN/ACK on a path not monitored by this sensor.",
+          "limit": "The connection state is a description of incomplete observation.",
+          "pivot": "Compare a second capture near the destination."
+        }
+      ]
+    },
+    {
+      "id": "L03",
+      "title": "Certificate visibility",
+      "concept": "TLS-02",
+      "observed": "TLS connection observed; no certificate field",
+      "variants": [
+        {
+          "name": "TLS 1.3 full handshake",
+          "truth": "Certificate message encrypted after ServerHello.",
+          "limit": "Passive capture without secrets cannot decode it.",
+          "pivot": "Inspect negotiated protocol and available endpoint telemetry."
+        },
+        {
+          "name": "Resumed TLS session",
+          "truth": "A resumed handshake can omit the certificate exchange.",
+          "limit": "Absence need not indicate malicious TLS.",
+          "pivot": "Inspect session reuse and handshake details."
+        },
+        {
+          "name": "Incomplete capture",
+          "truth": "Sensor missed relevant handshake packets.",
+          "limit": "A missing log can reflect capture coverage.",
+          "pivot": "Check capture start, packet loss and handshake history."
+        }
+      ]
+    },
+    {
+      "id": "L04",
+      "title": "Missing process command line",
+      "concept": "WIN-02",
+      "observed": "Event 4688: process creation; command line blank",
+      "variants": [
+        {
+          "name": "Audit setting off",
+          "truth": "Process creation auditing enabled; command-line inclusion not enabled.",
+          "limit": "The process could have arguments even if they are absent from the record.",
+          "pivot": "Check auditing configuration and authorized endpoint telemetry."
+        },
+        {
+          "name": "Ingest omitted field",
+          "truth": "Source event contains command line; indexed document does not.",
+          "limit": "The observation was lost during collection or transformation.",
+          "pivot": "Compare source event to indexed document."
+        },
+        {
+          "name": "No useful arguments",
+          "truth": "Source command line is present but contains only executable name.",
+          "limit": "No extra arguments does not establish benign activity.",
+          "pivot": "Inspect executable identity and surrounding events."
+        }
+      ]
+    },
+    {
+      "id": "L05",
+      "title": "Zero search results",
+      "concept": "ELK-01",
+      "observed": "Kibana search returns 0 documents",
+      "variants": [
+        {
+          "name": "Wrong time window",
+          "truth": "Event timestamp is outside the selected time interval.",
+          "limit": "No matching results in this window is not global absence.",
+          "pivot": "Expand the time range and confirm time zone."
+        },
+        {
+          "name": "Wrong data view",
+          "truth": "Relevant documents exist in another index/data stream.",
+          "limit": "Search does not cover the source.",
+          "pivot": "Inspect data view and known sample events."
+        },
+        {
+          "name": "Wrong field name",
+          "truth": "Native Zeek id.orig_h used against normalized source.ip.",
+          "limit": "The search does not match the indexed field.",
+          "pivot": "Inspect actual document fields; verify mappings."
+        },
+        {
+          "name": "Actual absence",
+          "truth": "Search coverage verified; no matching indexed event in scope.",
+          "limit": "Supports absence within that scope, not absence of activity on the wire.",
+          "pivot": "Assess retention and sensor coverage."
+        }
+      ]
+    },
+    {
+      "id": "L06",
+      "title": "Suricata alert without Zeek match",
+      "concept": "SURI-02",
+      "observed": "Suricata alert flow_id=123456; no Zeek UID match",
+      "variants": [
+        {
+          "name": "Different identifiers",
+          "truth": "Suricata flow_id is not Zeek UID.",
+          "limit": "A literal ID join across engines is invalid.",
+          "pivot": "Use compatible community ID if present, otherwise tuple, time and sensor context."
+        },
+        {
+          "name": "Different capture coverage",
+          "truth": "Engines observe different packet streams or drops.",
+          "limit": "One engine can see something the other misses.",
+          "pivot": "Verify sensor placement and packet-loss indicators."
+        },
+        {
+          "name": "Logging conditions",
+          "truth": "Zeek protocol or log policy differs from Suricata detection conditions.",
+          "limit": "Alert does not guarantee a matching protocol log.",
+          "pivot": "Search conn logs and verify analyzer/log configuration."
+        }
+      ]
+    },
+    {
+      "id": "L07",
+      "title": "No HTTP URI in TLS flow",
+      "concept": "WEB-02",
+      "observed": "connection.state SF; TLS detected; no HTTP URI",
+      "variants": [
+        {
+          "name": "Encrypted application",
+          "truth": "HTTP request is inside encrypted TLS records.",
+          "limit": "Without decryption or endpoint/proxy records, URL path is not observable.",
+          "pivot": "Use authorized application or proxy logs."
+        },
+        {
+          "name": "Other application protocol",
+          "truth": "TLS carries a non-HTTP application.",
+          "limit": "TLS alone does not imply HTTP.",
+          "pivot": "Inspect ALPN when available and endpoint/application context."
+        },
+        {
+          "name": "No application request",
+          "truth": "Handshake succeeds but peer closes without a request.",
+          "limit": "A transport or TLS success is not proof of application activity.",
+          "pivot": "Inspect record lengths and endpoint logs."
+        }
+      ]
+    },
+    {
+      "id": "L08",
+      "title": "Unexplained traffic volume",
+      "concept": "ZEEK-03",
+      "observed": "conn: client.bytes=900000000; server.bytes=8000000",
+      "variants": [
+        {
+          "name": "Backup transfer",
+          "truth": "Authorized job produces outbound data.",
+          "limit": "Byte counts cannot tell which files or purpose.",
+          "pivot": "Check job and destination records."
+        },
+        {
+          "name": "Missing capture bytes",
+          "truth": "connection.bytes.missed indicates incomplete observation.",
+          "limit": "Reported sizes may not describe complete observed contents.",
+          "pivot": "Check capture health and compare independent telemetry."
+        },
+        {
+          "name": "Proxy vantage",
+          "truth": "Flow originates at an intermediary, not the end user's host.",
+          "limit": "Source attribution depends on observation point.",
+          "pivot": "Correlate proxy logs and relevant identifiers."
+        }
+      ]
+    }
+  ],
+  "version": "0.2"
+}
