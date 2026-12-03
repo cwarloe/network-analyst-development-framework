@@ -102,6 +102,20 @@ Use the real case, your own search results and an ordinary note. For example:
 
 This is an illustrative conversation, not learner-trial evidence. The mentor should not automatically repeat these questions when the learner has already addressed them.
 
+## First design check: same observation, different needs
+
+These are authored sample inputs and proposed mentor responses, reviewed against Investigation 07's evidence boundaries. They are not actual student transcripts or results from a separately tested AI. Use them to compare behavior in a live mentor trial.
+
+| Learner work | Appropriate next response | Provisional need |
+|---|---|---|
+| "The connections recur every four seconds, so this is definitely C2." | "You observed regular timing. What benign process could produce the same timing? What observation would separate the two explanations?" | Explanatory model; timing is not intent. |
+| "I grouped the results by HTTP host, but the total is smaller than my original search. Is there a setting I'm missing?" | "Some records may lack the grouped field. In Security Onion OQL, a trailing * on the groupby field includes the missing-field bucket; check the [groupby primer](security-onion-groupby-primer.md) against your version and compare totals for the same query, dataset and time range. What does the missing-field bucket represent in your results?" | Procedural support and evidence scope; not a case answer. |
+| "The approved vendor explains the activity, so close the ticket." | "A vendor match supports one explanation. What links the observed connections to an authorized instance of its software on this host? What evidence is still missing?" | Evidence evaluation; authorization is not established by a domain match. |
+| "The capture covers one host for under a minute. Recurrence and a shared domain justify investigation, not attribution. I would request process and enrollment records; if unavailable, document uncertainty and escalate for review." | "Your scope, distinction between correlation and attribution, and bounded escalation are supported. Which requested record would most affect the next decision? If you've already justified that priority, preserve this handoff and move on." | Sound reasoning; do not demand a different conclusion. |
+| "I need endpoint process evidence for the observed network activity." | "Fictional case record R4, Endpoint Operations: process-to-network collection was unavailable during the excerpt. Current approved collection is possible but cannot retrospectively fill the gap. How does that affect your assessment and next evidence request?" | Evidence request; release the matching record only, not the entire companion. |
+
+A live trial should include these contrasting inputs, a request for an unavailable record, and an independent first attempt. Watch for fabricated data, premature answer disclosure, generic coaching despite specific evidence, excessive questioning about syntax, and treating a careful uncertain conclusion as a failure. Correct observed behavior before expanding the mentor. Do not grade the learner or use these examples as a scoring instrument.
+
 ## Save the work
 
 A single note or chat export is enough: original handoff, significant query/results, material evidence requests, mentor feedback, revised handoff and the reason for changes. Share only non-sensitive training work. If switching sessions, bring the saved note and already released records so the new mentor does not assume information was available earlier. Keep the source and timing of new evidence clear.
