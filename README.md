@@ -12,6 +12,10 @@ Use a real Security Onion installation for hands-on indexed investigations: an a
 
 NADF supplies the investigation packages, not a replica of the analytical environment. New development prioritizes real ingestible captures, context, tasks and feedback.
 
+## Learn with an AI tutor
+
+Ask an existing AI assistant with repository access to read [TUTOR.md](TUTOR.md) and tutor you. Bring a technical question, a sanitized evidence excerpt, or an investigation handoff. Start with ATF for a quick knowledge gap, or use a full investigation in a real authorized lab. If the assistant cannot retrieve files, attach the tutor instructions and relevant material. No new tutor platform is required.
+
 ## Investigate with a mentor
 
 Start with one real-tool case: [application failures](lessons/06-application-investigation.md) or [outbound activity](lessons/07-outbound-investigation.md). Each uses a lab-generated PCAP, an open operational assignment, separately held fictional operational records, and a preserved first and revised handoff. Use the [individualized mentor](lessons/mentor.md) with a human or existing AI assistant. If you have studied the worked lesson or capture, the case is practice rather than unfamiliar transfer. Actual SO 3.2 ingestion and human learner review remain outstanding.
