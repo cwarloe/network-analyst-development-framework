@@ -4,7 +4,7 @@
       "id": "A01",
       "title": "Periodic outbound HTTPS",
       "concept": "OPS-01",
-      "artifact": "14:00:00 192.0.2.10 → 198.51.100.20:443 320 B\n14:01:00 same endpoints 318 B\n14:02:00 same endpoints 322 B",
+      "artifact": "{\n  \"event.dataset\": \"conn\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"network.transport\": \"tcp\",\n  \"@timestamp\": \"2026-01-01T14:00:00Z\",\n  \"destination.port\": 443,\n  \"client.bytes\": 320\n}\n\n{\n  \"event.dataset\": \"conn\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"network.transport\": \"tcp\",\n  \"@timestamp\": \"2026-01-01T14:01:00Z\",\n  \"destination.port\": 443,\n  \"client.bytes\": 318\n}\n\n{\n  \"event.dataset\": \"conn\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"network.transport\": \"tcp\",\n  \"@timestamp\": \"2026-01-01T14:02:00Z\",\n  \"destination.port\": 443,\n  \"client.bytes\": 322\n}",
       "normal": "A monitoring agent checks service health every minute.",
       "overlap": "Regular malicious communications may look similar.",
       "pivot": "Compare originating process, expected destination, peer hosts and historical baseline."
@@ -13,7 +13,7 @@
       "id": "A02",
       "title": "Repeated unsuccessful connections",
       "concept": "OPS-04",
-      "artifact": "192.0.2.10 → 198.51.100.20:443 S0\nSame destination, three attempts",
+      "artifact": "{\n  \"event.dataset\": \"conn\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"network.transport\": \"tcp\",\n  \"destination.port\": 443,\n  \"connection.state\": \"S0\",\n  \"client.packets\": 3,\n  \"server.packets\": 0\n}",
       "normal": "A client retries an unavailable service.",
       "overlap": "Scanning and failed malicious communications can also produce repeated attempts.",
       "pivot": "Compare destination diversity, application retry timing and sensor coverage. S0 means no reply observed."
@@ -22,7 +22,7 @@
       "id": "A03",
       "title": "Unfamiliar CDN alias",
       "concept": "DNS-03",
-      "artifact": "query: portal.example.com\nanswers: edge.example.net, 203.0.113.24",
+      "artifact": "{\n  \"event.dataset\": \"dns\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"192.0.2.53\",\n  \"dns.query.name\": \"portal.example.com\",\n  \"dns.answers.name\": [\n    \"edge.example.net\",\n    \"203.0.113.24\"\n  ],\n  \"dns.resolved_ip\": [\n    \"203.0.113.24\"\n  ]\n}",
       "normal": "A CNAME points to a legitimate CDN hostname.",
       "overlap": "Unexpected alias relationships can also lead to malicious infrastructure.",
       "pivot": "Trace the original query, full alias chain, application owner and follow-on destination."
@@ -31,7 +31,7 @@
       "id": "A04",
       "title": "Connection without new DNS event",
       "concept": "DNS-02",
-      "artifact": "12:00 portal.example.com → 203.0.113.24 TTL=300\n12:02 TLS connection to 203.0.113.24",
+      "artifact": "{\n  \"event.dataset\": \"dns\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"192.0.2.53\",\n  \"@timestamp\": \"2026-01-01T12:00:00Z\",\n  \"dns.query.name\": \"portal.example.com\",\n  \"dns.resolved_ip\": [\n    \"203.0.113.24\"\n  ],\n  \"dns.ttls\": [\n    300\n  ]\n}\n\n{\n  \"event.dataset\": \"conn\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"203.0.113.24\",\n  \"network.transport\": \"tcp\",\n  \"@timestamp\": \"2026-01-01T12:02:00Z\",\n  \"destination.port\": 443\n}",
       "normal": "An unexpired cached DNS answer is reused.",
       "overlap": "Direct-IP access or alternative name-resolution paths may also produce this pattern.",
       "pivot": "Extend the time window and inspect resolver and endpoint visibility."
@@ -40,16 +40,16 @@
       "id": "A05",
       "title": "Redirect to another domain",
       "concept": "WEB-04",
-      "artifact": "HTTP 302\nLocation: https://login.example.org/",
+      "artifact": "{\n  \"event.dataset\": \"http\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"http.status_code\": 302,\n  \"http.virtual_host\": \"portal.example.com\",\n  \"http.uri\": \"/\"\n}\n\n{\n  \"event.dataset\": \"dns\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"192.0.2.53\",\n  \"dns.query.name\": \"login.example.org\"\n}",
       "normal": "An application redirects to its expected identity provider.",
       "overlap": "Unexpected redirects may lead to phishing or unauthorized destinations.",
-      "pivot": "Compare configured identity provider and preceding request; follow the subsequent destination."
+      "pivot": "Check configured identity provider and subsequent DNS/TLS activity; standard HTTP summary may not contain Location, so confirming the redirect target requires other authorized evidence."
     },
     {
       "id": "A06",
       "title": "Large outbound transfer",
       "concept": "OPS-07",
-      "artifact": "Flow: 900 MB client to server; 8 MB server to client; 02:00 UTC",
+      "artifact": "{\n  \"event.dataset\": \"conn\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"network.transport\": \"tcp\",\n  \"client.bytes\": 900000000,\n  \"server.bytes\": 8000000,\n  \"@timestamp\": \"2026-01-01T02:00:00Z\"\n}",
       "normal": "A scheduled backup transfers changed files.",
       "overlap": "Unauthorized transfer can resemble the same traffic shape.",
       "pivot": "Identify process, authorized backup target, job record and source data. Volume is not content."
@@ -58,25 +58,27 @@
       "id": "A07",
       "title": "Service launches a child process",
       "concept": "WIN-01",
-      "artifact": "Endpoint event: services.exe → agent.exe",
+      "artifact": "{\n  \"event.code\": \"4688\",\n  \"process.name\": \"agent.exe\",\n  \"process.parent.name\": \"services.exe\",\n  \"process.pid\": 2140,\n  \"process.parent.pid\": 640\n}",
       "normal": "Windows Service Control Manager starts an installed agent.",
       "overlap": "Unexpected services or misleading executable names may also produce familiar process trees.",
-      "pivot": "Inspect full executable path, service configuration, signer, command line and installation history."
+      "pivot": "Inspect full executable path, service configuration, signer, command line and installation history.",
+      "note": "Illustrative endpoint integration fields; actual indexed names and collection vary."
     },
     {
       "id": "A08",
       "title": "Successful network logon",
       "concept": "WIN-03",
-      "artifact": "Windows 4624; LogonType=3; account=svc-backup",
+      "artifact": "{\n  \"event.code\": \"4624\",\n  \"winlog.event_data.LogonType\": \"3\",\n  \"user.name\": \"svc-backup\"\n}",
       "normal": "An authorized service authenticates to a network resource.",
       "overlap": "Unexpected account or host using network credentials may be concerning.",
-      "pivot": "Compare account purpose, host, logon ID and associated access; type 3 is not an interactive desktop session."
+      "pivot": "Compare account purpose, host, logon ID and associated access; type 3 is not an interactive desktop session.",
+      "note": "Illustrative endpoint integration fields; actual indexed names and collection vary."
     },
     {
       "id": "A09",
       "title": "Many DNS NXDOMAIN responses",
       "concept": "DNS-04",
-      "artifact": "app1.example.com NXDOMAIN\napp1.corp.example.com NOERROR",
+      "artifact": "{\n  \"event.dataset\": \"dns\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"192.0.2.53\",\n  \"dns.query.name\": \"app1.example.com\",\n  \"dns.response.code_name\": \"NXDOMAIN\"\n}\n\n{\n  \"event.dataset\": \"dns\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"192.0.2.53\",\n  \"dns.query.name\": \"app1.corp.example.com\",\n  \"dns.response.code_name\": \"NOERROR\"\n}",
       "normal": "A resolver tries suffixes for a short name.",
       "overlap": "Malicious domain-generation activity can also produce many failures.",
       "pivot": "Inspect query sequence, name structure, resolver settings and generating process. NXDOMAIN alone is not a verdict."
@@ -85,16 +87,17 @@
       "id": "A10",
       "title": "Frequent Kerberos service tickets",
       "concept": "AUTH-01",
-      "artifact": "KDC service-ticket requests from workstation for cifs/files.example.com",
-      "normal": "A user accesses network file shares; clients request service tickets as needed.",
+      "artifact": "{\n  \"event.code\": \"4769\",\n  \"winlog.event_data.ServiceName\": \"FILES$\",\n  \"user.name\": \"example-user\"\n}",
+      "normal": "Authorized clients request service tickets as needed for access to services; the service account field does not by itself establish the exact requested SPN.",
       "overlap": "Unexpected service-ticket requests may indicate unusual account activity.",
-      "pivot": "Compare principal, requested service, host role, timing and established baseline."
+      "pivot": "Compare principal, requested service, host role, timing and established baseline.",
+      "note": "Illustrative endpoint integration fields; actual indexed names and collection vary."
     },
     {
       "id": "A11",
       "title": "Ports change on successive HTTPS sessions",
       "concept": "NET-06",
-      "artifact": "192.0.2.10:53124 → 198.51.100.20:443\n192.0.2.10:53125 → 198.51.100.20:443",
+      "artifact": "{\n  \"event.dataset\": \"conn\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"network.transport\": \"tcp\",\n  \"source.port\": 53124,\n  \"destination.port\": 443\n}\n\n{\n  \"event.dataset\": \"conn\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"network.transport\": \"tcp\",\n  \"source.port\": 53125,\n  \"destination.port\": 443\n}",
       "normal": "Clients use temporary source ports for separate sessions.",
       "overlap": "Unusual destination services or process activity can still warrant investigation.",
       "pivot": "Distinguish source from destination ports and group using complete tuples."
@@ -103,7 +106,7 @@
       "id": "A12",
       "title": "Scheduled internal scan",
       "concept": "OPS-06",
-      "artifact": "Authorized scanner → many internal hosts; repeated TCP SYNs",
+      "artifact": "{\n  \"event.dataset\": \"conn\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.21\",\n  \"network.transport\": \"tcp\",\n  \"destination.port\": 445,\n  \"connection.state\": \"S0\"\n}\n\n{\n  \"event.dataset\": \"conn\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.22\",\n  \"network.transport\": \"tcp\",\n  \"destination.port\": 445,\n  \"connection.state\": \"S0\"\n}",
       "normal": "A vulnerability scanner enumerates services during a scheduled job.",
       "overlap": "Unauthorized scanning may have the same packet-level shape.",
       "pivot": "Verify scanner asset identity, authorized schedule, scope and job records."
@@ -112,7 +115,7 @@
       "id": "A13",
       "title": "TLS certificate absent from logs",
       "concept": "TLS-02",
-      "artifact": "TLS 1.3 connection; ClientHello visible; no certificate record",
+      "artifact": "{\n  \"event.dataset\": \"ssl\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"ssl.version\": \"TLSv13\",\n  \"ssl.established\": true,\n  \"ssl.server_name\": \"portal.example.com\"\n}",
       "normal": "TLS 1.3 encrypts the certificate message in a typical full handshake.",
       "overlap": "Other visibility problems may produce the same missing field.",
       "pivot": "Inspect protocol version, capture completeness and decryption availability; absence is not proof of evasion."
@@ -121,7 +124,7 @@
       "id": "A14",
       "title": "Burst of outbound update traffic",
       "concept": "OPS-02",
-      "artifact": "Several workstations contact the same update CDN within minutes",
+      "artifact": "{\n  \"event.dataset\": \"conn\",\n  \"source.ip\": \"192.0.2.11\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"network.transport\": \"tcp\",\n  \"destination.port\": 443\n}\n\n{\n  \"event.dataset\": \"conn\",\n  \"source.ip\": \"192.0.2.12\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"network.transport\": \"tcp\",\n  \"destination.port\": 443\n}",
       "normal": "Automated update checks and downloads occur on a common schedule.",
       "overlap": "Compromised software or unauthorized downloads can also be distributed widely.",
       "pivot": "Verify update agent, expected vendor endpoints and change records; compare peers."
@@ -130,16 +133,17 @@
       "id": "A15",
       "title": "Repeated SSH authentication failures",
       "concept": "LIN-04",
-      "artifact": "sshd: Failed publickey for svc-sync; repeated at scheduled interval",
+      "artifact": "{\n  \"event.dataset\": \"system.auth\",\n  \"event.outcome\": \"failure\",\n  \"process.name\": \"sshd\",\n  \"user.name\": \"svc-sync\",\n  \"message\": \"Failed publickey for svc-sync\"\n}",
       "normal": "An automated synchronization job has stale or invalid credentials.",
       "overlap": "Unauthorized login attempts can also produce authentication failures.",
-      "pivot": "Compare source, account, job schedule, accepted logins and key-change history."
+      "pivot": "Compare source, account, job schedule, accepted logins and key-change history.",
+      "note": "Illustrative endpoint integration fields; actual indexed names and collection vary."
     },
     {
       "id": "A16",
       "title": "TLS hostname differs from destination IP ownership",
       "concept": "TLS-01",
-      "artifact": "ssl.server_name: portal.example.com\ndestination.ip: 203.0.113.24",
+      "artifact": "{\n  \"event.dataset\": \"ssl\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"203.0.113.24\",\n  \"ssl.server_name\": \"portal.example.com\"\n}",
       "normal": "A hosted application uses shared infrastructure operated by another provider.",
       "overlap": "Unexpected service relationships can also warrant investigation.",
       "pivot": "Correlate DNS answer, known hosting relationship, certificate evidence when visible and application context."
@@ -150,7 +154,7 @@
       "id": "L01",
       "title": "DNS absence",
       "concept": "DNS-02",
-      "observed": "12:02 TLS connection to 203.0.113.24",
+      "observed": "{\n  \"event.dataset\": \"conn\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"203.0.113.24\",\n  \"network.transport\": \"tcp\",\n  \"@timestamp\": \"2026-01-01T12:02:00Z\",\n  \"destination.port\": 443\n}",
       "variants": [
         {
           "name": "Cache hit",
@@ -176,7 +180,7 @@
       "id": "L02",
       "title": "TCP return path",
       "concept": "PATH-02",
-      "observed": "SYN → SYN retry → ; observed conn.state S0",
+      "observed": "{\n  \"event.dataset\": \"conn\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"network.transport\": \"tcp\",\n  \"connection.state\": \"S0\",\n  \"connection.history\": \"S\",\n  \"server.packets\": 0\n}",
       "variants": [
         {
           "name": "No reply sent",
@@ -196,7 +200,7 @@
       "id": "L03",
       "title": "Certificate visibility",
       "concept": "TLS-02",
-      "observed": "TLS connection observed; no certificate field",
+      "observed": "{\n  \"event.dataset\": \"ssl\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"ssl.version\": \"TLSv13\",\n  \"ssl.established\": true,\n  \"ssl.server_name\": \"portal.example.com\"\n}",
       "variants": [
         {
           "name": "TLS 1.3 full handshake",
@@ -222,7 +226,7 @@
       "id": "L04",
       "title": "Missing process command line",
       "concept": "WIN-02",
-      "observed": "Event 4688: process creation; command line blank",
+      "observed": "{\n  \"event.code\": \"4688\",\n  \"process.executable\": \"C:\\\\Program Files\\\\Example\\\\agent.exe\"\n}",
       "variants": [
         {
           "name": "Audit setting off",
@@ -248,7 +252,7 @@
       "id": "L05",
       "title": "Zero search results",
       "concept": "ELK-01",
-      "observed": "Kibana search returns 0 documents",
+      "observed": "Kibana / Hunt result: 0 indexed documents",
       "variants": [
         {
           "name": "Wrong time window",
@@ -280,7 +284,7 @@
       "id": "L06",
       "title": "Suricata alert without Zeek match",
       "concept": "SURI-02",
-      "observed": "Suricata alert flow_id=123456; no Zeek UID match",
+      "observed": "{\n  \"event.module\": \"suricata\",\n  \"network.community_id\": \"1:ILLUSTRATIVE\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\"\n}\n\nNo matching Zeek document in current search.",
       "variants": [
         {
           "name": "Different identifiers",
@@ -306,7 +310,7 @@
       "id": "L07",
       "title": "No HTTP URI in TLS flow",
       "concept": "WEB-02",
-      "observed": "connection.state SF; TLS detected; no HTTP URI",
+      "observed": "{\n  \"event.dataset\": \"conn\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"network.transport\": \"tcp\",\n  \"connection.state\": \"SF\",\n  \"network.protocol\": \"ssl\"\n}\n\n{\n  \"event.dataset\": \"ssl\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"ssl.established\": true\n}",
       "variants": [
         {
           "name": "Encrypted application",
@@ -332,7 +336,7 @@
       "id": "L08",
       "title": "Unexplained traffic volume",
       "concept": "ZEEK-03",
-      "observed": "conn: client.bytes=900000000; server.bytes=8000000",
+      "observed": "{\n  \"event.dataset\": \"conn\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"network.transport\": \"tcp\",\n  \"client.bytes\": 900000000,\n  \"server.bytes\": 8000000,\n  \"@timestamp\": \"2026-01-01T02:00:00Z\"\n}",
       "variants": [
         {
           "name": "Backup transfer",
@@ -355,5 +359,5 @@
       ]
     }
   ],
-  "version": "0.2"
+  "version": "0.3"
 }
