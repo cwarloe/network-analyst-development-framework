@@ -9,6 +9,10 @@ Source: index.html embeds knowledge-map.json and atlas-labs.json for offline use
 
 Next: prioritize indexed Zeek conn/dns/ssl/http and Suricata alerts; validate field mappings for the deployed Security Onion release and build more cross-document pivot exercises. Keep the technical mechanism only as deep as needed to interpret evidence. NADF lessons retain ownership of analytical judgment.
 
+## Existing SOC prototypes — retained, no further replica development
+
+The current Hunt and TC3 simulators are preserved for reference and to protect existing learner notes. They are not the intended laboratory or a required preliminary stage. Use real Security Onion for future investigations; reuse the notebook, technical references, and feedback concepts only where they support that work without duplicating the analytical tool. Do not expand the simulator, OQL parser, or dashboards.
+
 ## Hunt-style workspace
 [Launch the simulator](https://cwarloe.github.io/network-analyst-development-framework/atf/hunt.html). 52 synthetic indexed Zeek/Suricata records across four scenarios; field/value expansion, include/exclude/new-search pivots, columns, joint and separate groupbys, timeline, paging, and field explanations. Implements a deliberately restricted OQL-like subset in-browser, not a real Elastic engine. Source references: [Hunt](https://docs.securityonion.net/en/2.4/hunt.html), [Dashboards](https://docs.securityonion.net/en/2.4/dashboards.html), [alert fields](https://docs.securityonion.net/en/3/main/alert-data-fields/). Synthetic identifiers and abbreviated records; no PCAP or live connection. Desktop and mobile visual testing remains outstanding.
 
