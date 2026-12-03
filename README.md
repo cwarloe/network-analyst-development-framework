@@ -6,6 +6,10 @@ Training material for network analysts working in cyber defense. It teaches the 
 
 **All nine lessons now exist.** They are listed below and you can read them right now. None has been used by a learner yet — see the [roadmap](ROADMAP.md).
 
+## Technical preparation: Analyst Technical Fluency
+
+[Open the interactive ATF console](https://cwarloe.github.io/network-analyst-development-framework/atf/). Optional, searchable support for uneven technical knowledge: protocol mechanics, observable artifacts, normal behavior and evidence limitations. No prerequisite gate or assessment scores.
+
 ## The lessons
 
 | | Lesson | What you do in it | Needs |
