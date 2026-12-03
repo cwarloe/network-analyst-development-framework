@@ -24,7 +24,7 @@ Keep your first assessment and searches. In your own note format:
 - Before a consequential check, record what each explanation predicts and what would discriminate between them. Record the result and revise your explanation. A wrong prediction is useful.
 - Recommend a proportionate next action, state uncertainty, and identify the next evidence requests and their owners.
 
-Give your handoff to a reviewer. Ask for operational records you need, explaining what each would establish. The reviewer has a [separate companion](07-outbound-reviewer.md) with fictional supplemental evidence and technical boundaries. Do not open it before your initial work; it contains spoilers. An AI reviewer can use it if a human reviewer is unavailable. The reviewer should respond to your actual work, not prescribe a path or reveal answers prematurely.
+Give your handoff to a reviewer. Ask for operational records you need, explaining what each would establish. The reviewer has a [separate companion](07-outbound-reviewer.md) with fictional supplemental evidence and technical boundaries. Do not open it before your initial work; it contains spoilers. An AI reviewer can use it if a human reviewer is unavailable. Use the [portable NADF investigation mentor](mentor.md) to start a session; it needs your actual work, not a quiz or simulator. The reviewer should respond to your actual work, not prescribe a path or reveal answers prematurely.
 
 After new evidence arrives, preserve a revised handoff and explain why your recommendation changed or did not. Respond to specific reviewer feedback with a further revision if useful. Keep the original.
 
