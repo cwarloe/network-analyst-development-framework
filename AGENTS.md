@@ -4,7 +4,9 @@
 
 Training material for network analysts. The deliverable is **lessons someone can actually sit down and do** — everything else exists only to serve that.
 
-Read [README.md](README.md), [COURSE.md](COURSE.md), and [ROADMAP.md](ROADMAP.md) before starting. That is the whole context.
+Read [README.md](README.md), [COURSE.md](COURSE.md), and [ROADMAP.md](ROADMAP.md) before starting authoring or maintenance. That is the whole context for that work.
+
+**Learner mode:** If the user asks for tutoring, practice, or help learning from this material, read [TUTOR.md](TUTOR.md) first instead. Follow its learning routes, consult relevant course materials on demand, and keep repository operations read-only. Do not start the authoring workflow.
 
 **Use real analytical tools.** Security Onion is the reference laboratory, supplied by the learner through an authorized work lab, a home lab, or a personally rented cloud VM. Do not extend the custom SOC/Kibana replica, query engine, or simulated dashboards. Preserve existing simulators as historical/prototype material, not a required learning path or alternative product. Focus new work on importable datasets, meaningful investigations, technical explanations, tool-independent evidence/feedback, and a minimal verified setup path. A cloud setup is an access fallback, not a cloud-administration course. Do not provision paid resources without explicit approval.
 
