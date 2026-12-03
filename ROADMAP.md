@@ -20,7 +20,9 @@ Everything else here is guesswork until this happens once.
 
 Stop developing the SOC replica. For the next technical trial, use a learner-owned or authorized Security Onion laboratory and the existing [real-tool capture exercise](lab/README.md#from-augmented-soc-to-actual-indexed-evidence). If no suitable lab is available, validate one inexpensive x86-64 cloud Import installation with the official installer, private access, and a reproducible minimal setup before publishing scripts or prices. No paid provisioning without approval. Do not build a parallel simulator or managed hosting service. Prioritize verified datasets and actual learner work over platform features.
 
-## 2. Rework lesson 07 against real adversary traffic — needs your connection, not mine
+## 2. Rework lesson 07 against real adversary traffic — acquisition and ingestion remain
+
+2026-12-03: [R004's addendum](docs/research/R004-pcap-and-telemetry-sourcing.md#addendum-2026-12-03--ctu-13-terms-reachable-via-web-research) records that CTU-13's published license overview and dataset page are now reachable via web research. Full-payload captures are botnet-only, so they cannot supply a normal-peer baseline. Actual capture acquisition, per-file terms/attribution, privacy inspection and SO ingest are still outstanding. The older network restrictions below refer to the August build environment, not current public-web reachability.
 
 Lesson 07 uses lab-generated shapes and says so. Reworking it against genuine captured intrusion traffic is the natural next version.
 
