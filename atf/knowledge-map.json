@@ -1,5 +1,5 @@
 {
-  "version": "0.1",
+  "version": "0.3",
   "concepts": [
     {
       "id": "NET-01",
@@ -1684,179 +1684,188 @@
   ],
   "details": {
     "NET-01": {
-      "artifact": "Ethernet frame: MAC A → gateway MAC; IP packet: 192.0.2.10 → 198.51.100.20",
+      "artifact": "{\n  \"event.dataset\": \"conn\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"network.transport\": \"tcp\",\n  \"destination.port\": 443\n}",
       "mechanism": "A frame is delivered across a link; the enclosed IP packet is routed toward its destination. Routers normally replace link headers at each hop.",
       "trap": "A gateway MAC does not mean the gateway is the application destination.",
       "pivot": "Compare a capture before and after a routed hop.",
-      "related": "NET-02"
+      "related": "NET-02",
+      "observationNote": "Link-layer MAC addresses are generally not present in a Zeek conn document. A frame/packet distinction explains why the IP endpoint is still visible; use packet evidence only if the link-layer question matters."
     },
     "NET-02": {
-      "artifact": "TCP established; HTTP response 403",
+      "artifact": "{\n  \"event.dataset\": \"conn\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"network.transport\": \"tcp\",\n  \"connection.state\": \"SF\",\n  \"log.id.uid\": \"CExample1\"\n}\n\n{\n  \"event.dataset\": \"http\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"http.status_code\": 403,\n  \"log.id.uid\": \"CExample1\"\n}",
       "mechanism": "The transport delivered a request and response while the application refused access. Each layer has a separate success condition.",
       "trap": "Successful transport is not successful application authorization.",
       "pivot": "Inspect transport state and application status independently.",
       "related": "WEB-02"
     },
     "NET-04": {
-      "artifact": "192.0.2.10:53124 → 198.51.100.20:443; reverse traffic uses the same endpoints",
+      "artifact": "{\n  \"event.dataset\": \"conn\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"network.transport\": \"tcp\",\n  \"source.port\": 53124,\n  \"destination.port\": 443,\n  \"client.packets\": 8,\n  \"server.packets\": 7\n}",
       "mechanism": "Client and server roles are about the exchange, not the device name. For observed TCP initiation, inspect the initial SYN.",
       "trap": "A server can initiate outbound connections.",
       "pivot": "Check initial packet direction; note whether the capture starts midstream.",
       "related": "TCP-02"
     },
     "NET-05": {
-      "artifact": "TCP 192.0.2.10:53124 → 198.51.100.20:443; TCP 192.0.2.10:53125 → 198.51.100.20:443",
+      "artifact": "{\n  \"event.dataset\": \"conn\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"network.transport\": \"tcp\",\n  \"source.port\": 53124,\n  \"destination.port\": 443\n}\n\n{\n  \"event.dataset\": \"conn\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"network.transport\": \"tcp\",\n  \"source.port\": 53125,\n  \"destination.port\": 443\n}",
       "mechanism": "Transport protocol, source/destination IP and ports distinguish these flows at this observation point.",
       "trap": "Same IP pair does not imply one session; address translation may change the tuple.",
       "pivot": "Group by all five fields, then examine each flow.",
       "related": "NET-06"
     },
     "NET-06": {
-      "artifact": "source.port: 53124; destination.port: 443",
+      "artifact": "{\n  \"event.dataset\": \"conn\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"network.transport\": \"tcp\",\n  \"source.port\": 53124,\n  \"destination.port\": 443\n}",
       "mechanism": "A client typically chooses a temporary source port so concurrent conversations can be distinguished by their tuples.",
       "trap": "A high-numbered source port is not inherently suspicious and is not proof of a client role.",
       "pivot": "Compare successive outbound connections from a single host.",
       "related": "NET-05"
     },
     "TCP-01": {
-      "artifact": "SYN seq=100; SYN/ACK seq=500 ack=101; ACK seq=101 ack=501",
+      "artifact": "{\n  \"event.dataset\": \"conn\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"network.transport\": \"tcp\",\n  \"connection.history\": \"ShADadFf\",\n  \"connection.state\": \"SF\"\n}",
       "mechanism": "SYN synchronizes sequence numbers and consumes a sequence number. ACK acknowledges the next expected sequence; FIN ends one sending direction.",
       "trap": "Flag meanings are more useful than memorizing the order. ACK alone does not prove the handshake was observed.",
       "pivot": "Follow one TCP stream and inspect flags and sequence numbers.",
-      "related": "TCP-02"
+      "related": "TCP-02",
+      "observationNote": "Zeek history encodes observed packet events, not raw TCP sequence numbers. Raw packet inspection is needed for exact sequence/acknowledgment values; the indexed history is the starting point."
     },
     "TCP-02": {
-      "artifact": "SYN → SYN/ACK ← ACK →",
+      "artifact": "{\n  \"event.dataset\": \"conn\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"network.transport\": \"tcp\",\n  \"connection.history\": \"ShA\",\n  \"connection.state\": \"S1\"\n}",
       "mechanism": "The three-way exchange establishes transport state on both peers under ordinary TCP operation.",
       "trap": "No evidence yet about application authentication or content.",
       "pivot": "Compare a completed handshake with a subsequent application failure.",
-      "related": "WEB-02"
+      "related": "WEB-02",
+      "observationNote": "SYN, SYN/ACK and ACK events are summarized by Zeek history; S1 means established but not terminated in observation, not proof of continuing activity."
     },
     "TCP-03": {
-      "artifact": "Flow A: SYN → RST/ACK ←; Flow B: SYN → SYN retry → (no observed reply)",
+      "artifact": "{\n  \"event.dataset\": \"conn\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"network.transport\": \"tcp\",\n  \"connection.state\": \"REJ\",\n  \"connection.history\": \"Sr\"\n}\n\n{\n  \"event.dataset\": \"conn\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"network.transport\": \"tcp\",\n  \"connection.state\": \"S0\",\n  \"connection.history\": \"S\",\n  \"server.packets\": 0\n}",
       "mechanism": "A refused attempt differs from an unanswered attempt. Zeek may describe these as REJ and S0 respectively.",
       "trap": "S0 does not prove a firewall dropped traffic: response visibility may be incomplete.",
       "pivot": "Check the same flow from another vantage point or inspect firewall records.",
       "related": "PATH-02"
     },
     "TCP-04": {
-      "artifact": "connection.state: RSTR; initial handshake observed",
+      "artifact": "{\n  \"event.dataset\": \"conn\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"network.transport\": \"tcp\",\n  \"connection.state\": \"RSTR\",\n  \"connection.history\": \"ShADar\"\n}",
       "mechanism": "RSTR describes an established connection reset by the responder; RSTO describes one reset by the originator, as Zeek observed them.",
       "trap": "Reset direction does not tell you the underlying reason or actor intent.",
       "pivot": "Inspect packet flags and correlate application errors.",
       "related": "ZEEK-01"
     },
     "TCP-06": {
-      "artifact": "seq=1001 len=100; seq=1001 len=100 repeated",
+      "artifact": "{\n  \"event.dataset\": \"conn\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"network.transport\": \"tcp\",\n  \"connection.history\": \"ShADad\",\n  \"client.packets\": 12,\n  \"server.packets\": 9\n}",
       "mechanism": "A sender may retransmit data when acknowledgement is missing or delayed; capture duplication can also repeat a packet.",
       "trap": "Repeated packets do not necessarily mean repeated application requests.",
       "pivot": "Compare ACKs, sequence numbers, timing and capture vantage.",
-      "related": "TCP-07"
+      "related": "TCP-07",
+      "observationNote": "Packet counts and history summarize a connection; these values alone cannot establish retransmissions. Exact repeated sequence numbers require packet inspection."
     },
     "DNS-01": {
-      "artifact": "Client → recursive resolver; resolver → authority (possibly unseen)",
+      "artifact": "{\n  \"event.dataset\": \"dns\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"192.0.2.53\",\n  \"dns.query.name\": \"portal.example.com\",\n  \"dns.query.type_name\": \"A\",\n  \"dns.resolved_ip\": [\n    \"203.0.113.24\"\n  ]\n}",
       "mechanism": "The stub asks a resolver, which may answer from cache or query other servers. A sensor near the client may never see the upstream requests.",
       "trap": "The DNS destination IP is usually a resolver, not the requested website.",
       "pivot": "Pivot from the answer IP to subsequent connections; account for caching.",
       "related": "DNS-02"
     },
     "DNS-02": {
-      "artifact": "portal.example.com A 203.0.113.24 TTL=300; another connection two minutes later, no DNS event",
+      "artifact": "{\n  \"event.dataset\": \"dns\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"192.0.2.53\",\n  \"@timestamp\": \"2026-01-01T12:00:00Z\",\n  \"dns.query.name\": \"portal.example.com\",\n  \"dns.resolved_ip\": [\n    \"203.0.113.24\"\n  ],\n  \"dns.ttls\": [\n    300\n  ]\n}\n\n{\n  \"event.dataset\": \"conn\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"203.0.113.24\",\n  \"network.transport\": \"tcp\",\n  \"@timestamp\": \"2026-01-01T12:02:00Z\",\n  \"destination.port\": 443\n}",
       "mechanism": "Cached answers can support later connections without new network DNS lookups.",
       "trap": "Missing DNS logs do not prove direct-IP access or maliciousness.",
       "pivot": "Check a longer time window, endpoint cache evidence and sensor coverage.",
       "related": "DNS-11"
     },
     "DNS-03": {
-      "artifact": "query: portal.example.com; answers: edge.example.net, 203.0.113.24",
+      "artifact": "{\n  \"event.dataset\": \"dns\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"192.0.2.53\",\n  \"dns.query.name\": \"portal.example.com\",\n  \"dns.answers.name\": [\n    \"edge.example.net\",\n    \"203.0.113.24\"\n  ],\n  \"dns.resolved_ip\": [\n    \"203.0.113.24\"\n  ]\n}",
       "mechanism": "A CNAME aliases one DNS name to another; resolution may return an address for the target.",
       "trap": "A different domain in the answer chain may be normal CDN infrastructure, not a verdict.",
       "pivot": "Inspect the full answer chain and compare expected service ownership.",
       "related": "OPS-03"
     },
     "DNS-04": {
-      "artifact": "A query: NXDOMAIN; AAAA query: NOERROR with no answer",
+      "artifact": "{\n  \"event.dataset\": \"dns\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"192.0.2.53\",\n  \"dns.query.name\": \"missing.example.com\",\n  \"dns.query.type_name\": \"A\",\n  \"dns.response.code_name\": \"NXDOMAIN\"\n}\n\n{\n  \"event.dataset\": \"dns\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"192.0.2.53\",\n  \"dns.query.name\": \"portal.example.com\",\n  \"dns.query.type_name\": \"AAAA\",\n  \"dns.response.code_name\": \"NOERROR\"\n}",
       "mechanism": "NXDOMAIN indicates the queried name does not exist; a NODATA response indicates no requested record type at an existing name.",
       "trap": "A missing AAAA record is not the same as an absent hostname.",
       "pivot": "Compare query type, response code and authority information.",
       "related": "DNS-05"
     },
     "WEB-01": {
-      "artifact": "GET /report HTTP/1.1; POST /report HTTP/1.1",
+      "artifact": "{\n  \"event.dataset\": \"http\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"http.method\": \"GET\",\n  \"http.uri\": \"/report\"\n}\n\n{\n  \"event.dataset\": \"http\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"http.method\": \"POST\",\n  \"http.uri\": \"/report\",\n  \"http.request.body.length\": 120\n}",
       "mechanism": "GET requests a representation; POST asks a resource to process supplied data. Applications determine the actual behavior.",
       "trap": "POST is not proof of exfiltration and GET is not necessarily harmless.",
       "pivot": "Inspect URI, body visibility, status and context.",
       "related": "WEB-02"
     },
     "WEB-02": {
-      "artifact": "connection.state: SF; http.status_code: 401",
+      "artifact": "{\n  \"event.dataset\": \"conn\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"network.transport\": \"tcp\",\n  \"connection.state\": \"SF\",\n  \"log.id.uid\": \"CExample2\"\n}\n\n{\n  \"event.dataset\": \"http\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"http.status_code\": 401,\n  \"log.id.uid\": \"CExample2\"\n}",
       "mechanism": "A normal TCP close can coexist with failed HTTP authentication. SF describes observed connection state, not application result.",
       "trap": "Neither SF nor 200 by itself establishes benign activity.",
       "pivot": "Read the response and authentication context separately.",
       "related": "NET-02"
     },
     "WEB-04": {
-      "artifact": "HTTP/1.1 302 Found; Location: https://login.example.org/",
+      "artifact": "{\n  \"event.dataset\": \"http\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"http.status_code\": 302,\n  \"http.virtual_host\": \"portal.example.com\",\n  \"http.uri\": \"/\"\n}\n\n{\n  \"event.dataset\": \"dns\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"192.0.2.53\",\n  \"dns.query.name\": \"login.example.org\"\n}",
       "mechanism": "A redirect tells the client to make another request, potentially to a different hostname.",
       "trap": "A new destination may be a legitimate authentication or application flow.",
       "pivot": "Follow the response Location and subsequent DNS/TLS evidence.",
-      "related": "DNS-03"
+      "related": "DNS-03",
+      "observationNote": "The standard Zeek HTTP summary does not guarantee the Location header is indexed. A subsequent request can be a pivot, but proving the redirect target requires header visibility or application/proxy evidence."
     },
     "TLS-01": {
-      "artifact": "TLS ClientHello; server_name: portal.example.com (if visible)",
+      "artifact": "{\n  \"event.dataset\": \"ssl\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"ssl.server_name\": \"portal.example.com\",\n  \"ssl.established\": true\n}",
       "mechanism": "SNI can tell a server which hostname the client wants before encrypted application traffic begins; ECH can conceal the inner name.",
       "trap": "SNI is not an authenticated identity or a complete URL.",
       "pivot": "Compare DNS, destination and available handshake metadata.",
       "related": "TLS-10"
     },
     "TLS-02": {
-      "artifact": "TLS 1.2: certificate usually visible in full handshake; TLS 1.3: certificate encrypted",
+      "artifact": "{\n  \"event.dataset\": \"ssl\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"ssl.version\": \"TLSv13\",\n  \"ssl.established\": true,\n  \"ssl.server_name\": \"portal.example.com\"\n}",
       "mechanism": "TLS 1.3 protects handshake messages after ServerHello; initial ClientHello metadata may still be visible absent ECH.",
       "trap": "Missing certificate fields can be expected, not evidence of evasion.",
       "pivot": "Compare handshake version and what the sensor could actually decode.",
       "related": "TLS-01"
     },
     "WIN-01": {
-      "artifact": "Illustrative EDR: services.exe → agent.exe; parent PID 640, child PID 2140",
+      "artifact": "{\n  \"event.code\": \"4688\",\n  \"process.name\": \"agent.exe\",\n  \"process.parent.name\": \"services.exe\",\n  \"process.pid\": 2140,\n  \"process.parent.pid\": 640\n}",
       "mechanism": "A parent process starts another process. Parentage supplies context but process names and PID values alone are weak identity.",
       "trap": "A familiar parent or binary name does not certify benign execution.",
       "pivot": "Correlate image path, start time, command line, signer and host.",
-      "related": "WIN-06"
+      "related": "WIN-06",
+      "observationNote": "Illustrative normalized endpoint event (requires endpoint collection; verify actual Windows integration mappings in your deployment)."
     },
     "WIN-02": {
-      "artifact": "Windows 4688: NewProcessName=agent.exe; ProcessCommandLine missing",
+      "artifact": "{\n  \"event.code\": \"4688\",\n  \"process.executable\": \"C:\\\\Program Files\\\\Example\\\\agent.exe\"\n}",
       "mechanism": "Process creation auditing and the setting that includes command lines are distinct. Command-line data may not be collected.",
       "trap": "Missing command line is not proof of concealment or absence of arguments.",
       "pivot": "Check event source configuration and independent endpoint telemetry.",
-      "related": "WIN-01"
+      "related": "WIN-01",
+      "observationNote": "Illustrative ECS-style endpoint document, not a guaranteed Security Onion Windows mapping. Verify whether process.command_line is collected and indexed."
     },
     "WIN-03": {
-      "artifact": "Windows 4624: LogonType=3; another event: LogonType=10",
+      "artifact": "{\n  \"event.code\": \"4624\",\n  \"winlog.event_data.LogonType\": \"3\"\n}\n\n{\n  \"event.code\": \"4624\",\n  \"winlog.event_data.LogonType\": \"10\"\n}",
       "mechanism": "Type 3 is network logon; type 10 is remote interactive logon. A successful logon event describes a session on the recording host.",
       "trap": "A network logon is not automatically an interactive desktop session.",
       "pivot": "Correlate host, account, logon ID and session-related records.",
-      "related": "AUTH-01"
+      "related": "AUTH-01",
+      "observationNote": "Illustrative Windows integration fields; endpoint ingestion and mapping vary. Confirm the actual event data field in your deployment."
     },
     "ZEEK-01": {
-      "artifact": "conn_state: S0; orig_pkts: 3; resp_pkts: 0",
+      "artifact": "{\n  \"event.dataset\": \"conn\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"network.transport\": \"tcp\",\n  \"connection.state\": \"S0\",\n  \"client.packets\": 3,\n  \"server.packets\": 0\n}",
       "mechanism": "The connection state summarizes what Zeek observed, not necessarily what occurred at both endpoints.",
       "trap": "S0 is not proof the destination is down.",
       "pivot": "Compare history, packet counts and another sensor if available.",
       "related": "TCP-03"
     },
     "ZEEK-02": {
-      "artifact": "conn.log uid: CExample1; http.log uid: CExample1",
+      "artifact": "{\n  \"event.dataset\": \"conn\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"network.transport\": \"tcp\",\n  \"log.id.uid\": \"CExample1\"\n}\n\n{\n  \"event.dataset\": \"http\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"log.id.uid\": \"CExample1\",\n  \"http.method\": \"GET\",\n  \"http.uri\": \"/report\"\n}",
       "mechanism": "Zeek UID links protocol records associated with a connection in its logging context; one connection may contain multiple transactions.",
       "trap": "A UID is not a universal identifier shared automatically by all sensors.",
       "pivot": "Pivot using log.id.uid in Security Onion where mapped; inspect all related transactions.",
       "related": "SURI-02"
     },
     "SURI-02": {
-      "artifact": "EVE alert flow_id: 123456; EVE http flow_id: 123456",
+      "artifact": "{\n  \"event.module\": \"suricata\",\n  \"network.community_id\": \"1:ILLUSTRATIVE\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\"\n}\n\n{\n  \"event.dataset\": \"conn\",\n  \"source.ip\": \"192.0.2.10\",\n  \"destination.ip\": \"198.51.100.20\",\n  \"network.transport\": \"tcp\",\n  \"network.community_id\": \"1:ILLUSTRATIVE\",\n  \"log.id.uid\": \"CExample1\"\n}",
       "mechanism": "Suricata flow_id links events associated with a flow in the relevant Suricata context.",
       "trap": "It is not Zeek UID and should not be equated across sensors.",
       "pivot": "Filter EVE records by flow_id and check sensor/time context.",
-      "related": "ZEEK-02"
+      "related": "ZEEK-02",
+      "observationNote": "Illustrative cross-engine correlation using community ID where present. Suricata's native flow_id is not Zeek UID; inspect actual indexed alert fields and verify time and sensor context."
     },
     "ELK-01": {
       "artifact": "KQL: dns.query.name:*",
