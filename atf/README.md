@@ -9,6 +9,10 @@ Source: index.html embeds knowledge-map.json and atlas-labs.json for offline use
 
 Next: prioritize indexed Zeek conn/dns/ssl/http and Suricata alerts; validate field mappings for the deployed Security Onion release and build more cross-document pivot exercises. Keep the technical mechanism only as deep as needed to interpret evidence. NADF lessons retain ownership of analytical judgment.
 
+## Personal gap repair — no lab needed
+
+[Open the 10–15 minute ATF mentor pilot](gap-repair.md). Bring a sanitized question from your own SOC work or use a short indexed-evidence comparison. Repair one specific knowledge or reasoning gap, try a contrasting example, and retain your own note. This is not an alternative full investigation environment or a prerequisite.
+
 ## Existing SOC prototypes — retained, no further replica development
 
 The current Hunt and TC3 simulators are preserved for reference and to protect existing learner notes. They are not the intended laboratory or a required preliminary stage. Use real Security Onion for future investigations; reuse the notebook, technical references, and feedback concepts only where they support that work without duplicating the analytical tool. Do not expand the simulator, OQL parser, or dashboards.
