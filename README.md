@@ -12,6 +12,10 @@ Use a real Security Onion installation for hands-on indexed investigations: an a
 
 NADF supplies the investigation packages, not a replica of the analytical environment. New development prioritizes real ingestible captures, context, tasks and feedback.
 
+## Investigate with a mentor
+
+Start with one real-tool case: [application failures](lessons/06-application-investigation.md) or [outbound activity](lessons/07-outbound-investigation.md). Each uses a lab-generated PCAP, an open operational assignment, separately held fictional operational records, and a preserved first and revised handoff. Use the [individualized mentor](lessons/mentor.md) with a human or existing AI assistant. If you have studied the worked lesson or capture, the case is practice rather than unfamiliar transfer. Actual SO 3.2 ingestion and human learner review remain outstanding.
+
 ## Technical preparation: Analyst Technical Fluency
 
 [Open the interactive ATF console](https://cwarloe.github.io/network-analyst-development-framework/atf/). Optional, searchable support for uneven technical knowledge: protocol mechanics, observable artifacts, normal behavior and evidence limitations. No prerequisite gate or assessment scores.
