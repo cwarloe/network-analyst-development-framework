@@ -14,7 +14,7 @@
 <div class="pcap-download-box">
   <div class="pcap-info">
     <span class="pcap-filename">07-suspicious.pcap</span>
-    <span class="pcap-meta">Size: 98.4 KB · 500+ packets · C2 beacons, DNS queries, and POST uploads</span>
+    <span class="pcap-meta">Size: 98.4 KB · 298 packets · ~45 seconds · periodic HTTP, DNS, and a POST</span>
   </div>
   <a href="assets/pcaps/07-suspicious.pcap" download="07-suspicious.pcap" class="pcap-download-btn">📥 Download PCAP</a>
 </div>
@@ -35,7 +35,7 @@ The traffic is real — real sockets, real DNS, real HTTP — but it was **gener
 
 In Episode 11 (*More Than One Explanation*), Ethan is handed a review ticket where a colleague wrote: *"WS-10 is clearly beaconing to external servers—recommend host isolation."* Dana challenges Ethan: *"Before you touch an isolation breaker, hold both the benign and malicious explanations open. If you only look for malware shapes, you'll find them everywhere."*
 
-> **The Situation:** A weekly review flags one workstation, `192.0.2.10`, for "unusual outbound activity." No alert fired. Nothing is broken. A colleague has already looked and says it is "clearly beaconing." You have an hour of that host's traffic.
+> **The Situation:** A weekly review flags one workstation, `192.0.2.10`, for "unusual outbound activity." No alert fired. Nothing is broken. A colleague has already looked and says it is "clearly beaconing." You have a roughly 45-second excerpt of that host's traffic. The actual capture spans 2026-08-19 05:50:07.693–05:50:52.593 UTC.
 
 ## Start in the log
 
@@ -115,7 +115,7 @@ Compare this against the baseline you built in [lesson 03](03-names-and-expectat
 | Caching | Benefits from it | Structurally defeats it |
 | Direction of data | Answers flow to the client | Content is in the *question* |
 
-That last row is the one that matters. In ordinary DNS the information you want comes back in the answer. Here the entropy is in the query, and unique names guarantee every query reaches the authoritative server. That is what a channel looks like when a name lookup is being used to carry data.
+That last row is the one that matters. In ordinary DNS the information you want comes back in the answer. Here the entropy is in the query, and unique names can reduce cache reuse, but neither an authoritative lookup nor its success follows from uniqueness alone. That is what a channel looks like when a name lookup is being used to carry data.
 
 ### Read the answers
 
@@ -133,7 +133,7 @@ Something on the other end is acknowledging each query with a version, a sequenc
 
 Two observations available from those forty strings, both checkable:
 
-- **The sequence numbers rise but the counter in the query starts at zero.** The client's labels run `d000` to `d039`. The server's sequence runs 8607 to 8650. If that server-side counter belongs to this session, this session did not start in your capture window — it started roughly eight and a half thousand exchanges ago. That is an observation about *duration*, and duration is the thing your one-hour window is worst at supplying.
+- **The sequence numbers rise but the counter in the query starts at zero.** The client's labels run `d000` to `d039`. The server's sequence runs 8607 to 8650. If the server counter starts at zero for this session and increments once per exchange, the value could suggest earlier exchanges. The excerpt does not establish those semantics or session duration.
 - **Nothing here says what any of it is for.** `ok` is a status, not an intention.
 
 Be careful with the first one. "Eight thousand prior exchanges" is an interpretation resting on an assumption — that the counter is per-session and increments once per query. It might be global to the server, or per-client, or seeded at random. Say which reading you are using and what would confirm it.
@@ -209,7 +209,7 @@ Being honest about the remaining gap is most of the value of the assessment you 
 - **Nothing here identifies a process, a user, or a file.** Every claim about *what* is doing this needs endpoint telemetry, which the network cannot supply — [lesson 05](05-vantage-point-and-evidence.md), and the same limitation that shaped [lesson 04](04-what-encryption-hides.md).
 - **`cdn-metrics.example` could be a legitimate service.** Analytics and CDN vendors run beacons, encode identifiers into DNS, and receive uploads. The convergence pattern is *consistent with* one vendor's SDK doing three normal things.
 - **Half of the DNS channel is opaque, and it is worth being precise about which half.** What went *out* — the 48-character label — is unreadable here; nothing in the capture establishes what it encoded. What came *back* is in the log, and you should go read it before you write that it is unknown.
-- **One hour of one host is not a baseline.** You do not know whether other workstations do the same thing — which is the single cheapest next question and would settle a great deal.
+- **A short excerpt of one host is not a baseline.** You do not know whether other workstations do the same thing — which is the single cheapest next question and would settle a great deal.
 
 ## Your work product
 
@@ -251,59 +251,11 @@ Address these inside that structure:
 
 ---
 
-## The 4DX In-The-Flow-of-Work Transfer System
+## Transfer to real investigations
 
-In a live Security Operations Center (SOC), "Shape Panic" is the #1 driver of false positive escalations and unnecessary endpoint containments. Junior analysts see a regular interval and shout "C2 Beaconing!" without checking peer prevalence or domain convergence. Tracking this upstream lead measure prevents alarm fatigue and protects operational continuity.
+When appropriate to the decision, consider comparable peer behavior, cross-protocol relationships and originating-process evidence. These are possible evidence requests, not a universal triage checklist. Prevalence does not prove authorization, convergence does not prove a common cause, and a signed process does not prove permitted activity. The urgency and scope of the risk may justify escalation before all sources are available; document why.
 
-### 1. Pinned Desk Aid: The SOC Triage Tri-Check (Before You Contain)
-
-Pin this to your monitor:
-
-```
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│                        SOC TRIAGE BEFORE YOU CONTAIN (TRI-CHECK)                       │
-├─────────────────────┬─────────────────────────────────┬────────────────────────────────┤
-│ UPSTREAM CHECK      │ WHAT TO INSPECT                 │ DECISION RULE                  │
-├─────────────────────┼─────────────────────────────────┼────────────────────────────────┤
-│ 1. Peer Baseline    │ Query SIEM for destination IP / │ Seen on > 3 peers? ──► High    │
-│    Comparison       │ domain across all workstations. │ likelihood of authorized app/  │
-│                     │                                 │ update. Check change records.  │
-├─────────────────────┼─────────────────────────────────┼────────────────────────────────┤
-│ 2. Relational       │ Group connections by APEX       │ Multi-protocol convergence     │
-│    Convergence      │ domain across DNS, HTTP, Flow.  │ (Beacon + DNS + POST) ──►      │
-│                     │                                 │ Prioritize for Tier-2 Escalate.│
-├─────────────────────┼─────────────────────────────────┼────────────────────────────────┤
-│ 3. EDR Process      │ Identify initiating PID, parent │ Network proves transport.      │
-│    Provenance       │ process, and signed binary.     │ Endpoint proves authorization. │
-│                     │                                 │ Name the open provenance gap.  │
-└─────────────────────┴─────────────────────────────────┴────────────────────────────────┘
-```
-
-### 2. The Analyst's Daily 4DX Scorecard
-
-```
-DAILY SOC TRIAGE SCORECARD — ANALYST: [ ____________ ]  SHIFT: [ Day / Swing / Night ]
-
-[ WIG / LAG TARGET ]: Zero invalid emergency isolations; 100% detection of true convergence.
-
-[ LEAD MEASURE ]: Every closed or escalated alert has the "Tri-Check" documented in ticket notes.
-                 (Target: 100%)
-
-  ALERT ID      PEER CHECK?      CONVERGENCE CHECK?   EDR GAP STATED?    DISPOSITION
-  #10482           [YES]                [YES]              [YES]          Closed - Baseline
-  #10489           [YES]                [YES]              [YES]          Escalated to Tier-2
-  #10501           [YES]                [YES]              [YES]          Closed - False Positive
-  #10512           [YES]                [YES]              [YES]          Escalated to IR
-
-  SHIFT TRI-CHECK COMPLIANCE RATE: [ _____ / _____ ] = [ _____ % ]
-```
-
-### 3. The 5-Minute Friday Supervisor Huddle
-
-Every Friday morning:
-1. **Review the Scorecard (1 min):** Check total alerts dispositioned vs. Tri-Check compliance rate.
-2. **Review One Escalation (2 min):** *"On Alert #10495, you noticed a periodic beacon to a cloud IP and ran the peer check, but skipped the domain convergence query. What was happening during that shift?"* Coach the distinction.
-3. **Commitment for Next Week (2 min):** Agree never to recommend host isolation without peer baseline query results in the ticket.
+Try the [open-ended real-tool investigation](07-outbound-investigation.md) before reading the worked solution if the capture is unfamiliar. Use the [mentor](mentor.md) to examine actual observations and reasoning; preserve first and revised work. If this lesson is already familiar, choose a different capture for transfer. Avoid treating checklist compliance, speed, or the absence of an isolation decision as a measure of competence.
 
 <div class="bridge-card">
   <div class="bridge-label">Next Step in Curriculum</div>
@@ -320,4 +272,4 @@ It does not cover encrypted C2, domain generation algorithms, protocol tunneling
 
 It does not teach detection engineering. Everything here argues that shape-based rules are fragile; writing rules that survive that is a different discipline.
 
-It does not define proficiency, scoring, or completion. One assessment of one hour of one host is a single sample.
+It does not define proficiency, scoring, or completion. One assessment of a short excerpt from one host is a single sample.
