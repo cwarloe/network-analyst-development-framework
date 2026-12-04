@@ -8,16 +8,22 @@
 - **Capability targets:** OC-3, OE-1
 - **Evidence families:** EF-2, EF-3
 - **Time:** about 2 hours
-- **Requires:** [`assets/pcaps/03-dns.pcap`](../assets/pcaps/03-dns.pcap), and Wireshark or `tshark`. Zeek is useful but optional — its output is reproduced in the text.
+- **Requires:** [`assets/pcaps/03-dns.pcap`](../assets/pcaps/03-dns.pcap), an authorized Security Onion Import lab, and Wireshark or `tshark` for packet inspection.
 - **Assumes:** [Lesson 02](02-reading-a-conversation.md). You can narrate a conversation from a capture.
 
 <div class="pcap-download-box">
   <div class="pcap-info">
     <span class="pcap-filename">03-dns.pcap</span>
-    <span class="pcap-meta">Size: 2.0 KB · 14 packets · Live DNS lookups against 1.1.1.1</span>
+    <span class="pcap-meta">Size: 2.0 KB · 16 packets · Live DNS lookups against 1.1.1.1</span>
   </div>
   <a href="assets/pcaps/03-dns.pcap" download="03-dns.pcap" class="pcap-download-btn">📥 Download PCAP</a>
 </div>
+
+## Open the capture in Security Onion
+
+[Import this capture on its own](security-onion-groupby-primer.md#import-and-recover-the-scope). Keep its `import.id` filter and use the original range **2026-08-19 05:06:30–05:06:37 UTC** if you need to set it manually. In Hunt, look for `zeek.dns` under `event.dataset` using the values returned by your import. Group by `dns.query.name` to choose a repeated name, then compare its individual rows for query type, answers and TTLs. Record what changed and what stayed stable. Use packet details when the indexed row leaves part of a DNS answer unclear.
+
+Live 3.4.0 ingestion for this capture is pending verification. Use the worked values below to compare with what you observe, and keep packet and indexed evidence distinct.
 
 ## Why this lesson exists
 
@@ -40,9 +46,9 @@ tshark -r assets/pcaps/03-dns.pcap -T fields -e frame.number -e dns.flags.respon
        -e dns.qry.name -e dns.qry.type -e dns.resp.ttl -e dns.cname -e dns.a
 ```
 
-## What Security Onion would show you
+## Compare your indexed DNS rows
 
-Same workflow as lesson 02: the log first, the packets second. Search for this host's DNS and you get one document per lookup. In Security Onion's field names:
+Compare your expanded DNS rows with this worked example from prior Zeek output, shown with indexed field names:
 
 ```
 dns.query.name                       dns.query.type_name  dns.response.code_name  dns.answers.name                                 dns.ttls

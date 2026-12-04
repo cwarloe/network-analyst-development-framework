@@ -1,42 +1,20 @@
-# Stacking in Security Onion Hunt: a primer
+# Working an import in Security Onion
 
-A two-minute primer for [Hunt 02](hunt-02-least-frequency-analysis/README.md). Hunt 02 builds a stack as an Elasticsearch query: group events by a field, count them, and look at the rarest first. This shows the same thing on the Hunt screen, with `| groupby`.
+Use your own authorized, isolated, internet-connected Security Onion Import lab. The reference release is **3.4.0**. If you need a lab, the [setup guide](../lab/security-onion-setup.md) is an optional prerequisite. [First Hunt](dns-first-hunt.md) uses a separate DNS sample to demonstrate the workflow before you start a case.
 
-<video controls width="100%" src="assets/video/security-onion-groupby-primer.mp4">Video: Stacking in Security Onion Hunt (2:27)</video>
+## Import and recover the scope
 
-[Watch or download the video (2:27, mp4)](../assets/video/security-onion-groupby-primer.mp4). The steps are written out below, so you can skip the video.
+1. Download the capture named in your lesson. In **Grid**, expand the **Import** node, select **Upload PCAP/EVTX**, and upload the file. Wait for completion and open the result link. Import each capture individually and save its result link so a second capture has its own scope.
+2. If you have authorized SSH access, copy the capture to the Import node and run `sudo so-import-pcap /path/on/import-node/capture.pcap` there. Run it once per file and use the result link printed for that file. If the file was already imported, reuse its original scope.
+3. Start from the result in **Dashboards**. You can stay there or copy the import filter and time range to **Hunt**. Keep the `import.id` clause in every search, including a new search opened by a context-menu action. If a search starts over, restore that clause before interpreting results.
+4. An empty Hunt view may be using **Last 24 Hours**. Set an **absolute** range around the original capture interval listed in the lesson, using UTC or converting the endpoints to the time zone shown by the console. Submit the range and run the import-only query once. If that works, add filters one at a time. If it still returns nothing, reopen the result link and confirm the import completed and the ID, date, and time zone match. An empty search only describes the current search until you've checked these.
 
-It uses captures from Book 1: [`07-suspicious.pcap`](../assets/pcaps/07-suspicious.pcap) for the stacks and [`06-failures.pcap`](../assets/pcaps/06-failures.pcap) for the missing-values example. Finish those lessons first, because the stacks show what they found.
+## Move from a count to evidence
 
-## The moves
+- Start with the actual `import.id` clause from the result link. Appending `| groupby event.dataset` shows which datasets are present. Copy the dataset value from your lab when you narrow the search. Put filters before the first pipe and join them with `AND`.
+- A grouped row counts matching indexed documents with that field value. It does not tell you the number of packets, distinct hosts, or user actions. Multiple fields after one `groupby` give you counts for combinations. A separate `| groupby` makes another table. Missing values may be omitted. The Dashboards reference documents the trailing `*` modifier for including them.
+- Use **Events** to inspect individual records. Click the arrow at the left of a row to expand its fields. Use the row's timestamp and an identifier such as `log.id.uid` or the protocol and endpoint/port tuple to make your evidence findable.
+- For related Zeek records, search for the row's exact `log.id.uid` in quotes with the same import and time range. Remove any dataset restriction that would hide the related record. If you use **Actions → Correlate**, check the new search's scope and compare the resulting records before linking them.
+- If the question depends on packet order, flags, or timing, use **Actions → PCAP** from an eligible event. If the action is unavailable or the stream cannot be retrieved, open the lesson's original capture in Wireshark and find the stream by timestamp and addresses/ports. Record the packet evidence separately from what the indexed event establishes.
 
-1. **Get a capture in.** `sudo so-import-pcap /full/path/to/07-suspicious.pcap`. It needs an Import node, or another node with sensor services such as Eval or Standalone. You can also upload the pcap in Grid, and it runs the import for you. The upload dialog in the 3.3.0 documentation shows a maximum upload size of 26,214,400 bytes, far more than these captures need. Security Onion runs Suricata and Zeek on the file and keeps the **original timestamps**. Import one pcap per command if you want a link to each.
-2. **Set the time range.** Hunt starts at the last 24 hours. An imported capture keeps the date it was recorded, so you will see nothing until you widen the time picker. `07-suspicious.pcap` was recorded on August 19, 2026 (UTC).
-3. **Stack.** Search `event.dataset:conn | groupby destination.ip destination.port`. A **Group Metrics** table appears with a **Count** for each combination. With only this capture imported you should see four rows, counting 40, 11, 9, and 1.
-4. **Sort rarest first.** Click the **Count** heading to sort, and click again to flip the order. Ascending puts the rarest combinations at the top. Rare is not the same as bad: a count tells you where to look first, not what you found.
-5. **Keep rows with missing values.** `groupby` leaves out events where the field is missing. Add an asterisk after the field name to keep them. Import `06-failures.pcap` and compare `event.dataset:conn | groupby network.protocol` with `event.dataset:conn | groupby network.protocol*`. The second adds a blank row of four connections that never got a protocol.
-6. **Pivot from a value.** Click a value in the table. **Only** starts a new search for that value and keeps your `groupby` terms. **Correlate** finds related logs for the same conversation.
-
-## Field names depend on where the data came from
-
-An imported capture gets Security Onion's field names. The generated Hunt data uses ECS-style names.
-
-| Field | Imported capture | Hunt data |
-|---|---|---|
-| HTTP user agent | `http.useragent` | `user_agent.original` |
-| DNS name asked | `dns.query.name` | `dns.question.name` |
-| Protocol | `network.protocol` | `service` |
-| JA4 fingerprint | `hash.ja4` | `tls.ja4` |
-
-The left column is the same in Security Onion 2.4 and 3.x ([checked](field-names.md) against both). The examples above use Security Onion's names because they come from imported captures. Hunt 02 uses the generated data from [`lab/generate-hunt-telemetry.py`](../lab/HUNT-DATA-GUIDE.md), so check the field list in your data before you copy a query. [`field-names.md`](field-names.md) lists Security Onion's names.
-
-## What has and hasn't been checked
-
-The steps follow Security Onion's documentation for Hunt, Dashboards, and `so-import-pcap`, which describe these features in both the 2.4 and 3.x documentation. The counts come from running Zeek 7.0 on the captures in this repository. The video is mostly drawn, so your screen will look different. Two screenshots in it, the Hunt screen and the Grid upload dialog, are from the Security Onion documentation (version 3.3.0). Their sample data is Security Onion's, not this course's. **None of this has been run end to end on a live Security Onion for this course.**
-
-## Where this comes from
-
-- Security Onion documentation: [Dashboards](https://docs.securityonion.net/en/3/main/dashboards/) (the query language, `groupby`, the time picker), [Hunt](https://docs.securityonion.net/en/3/main/hunt/), and [so-import-pcap](https://docs.securityonion.net/en/3/main/so-import-pcap/). The 2.4 versions are [Dashboards](https://docs.securityonion.net/en/2.4/dashboards.html), [Hunt](https://docs.securityonion.net/en/2.4/hunt.html), and [so-import-pcap](https://docs.securityonion.net/en/2.4/so-import-pcap.html).
-- Field names: Security Onion's `zeek.http` and `zeek.ssl` ingest pipelines, and this repository's `lab/generate-hunt-telemetry.py`.
-- The two screenshots are © Security Onion Solutions, LLC, from the documentation pages above, used for teaching with credit. They are not covered by this repository's license. Details are in [`assets/video/security-onion-screens/README.md`](../assets/video/security-onion-screens/README.md).
-- The scene file that produced the video is [`security-onion-groupby-primer.html`](../assets/video/security-onion-groupby-primer.html).
+[Grid](https://docs.securityonion.net/en/3/main/grid/) · [SSH import](https://docs.securityonion.net/en/3/main/so-import-pcap/) · [Hunt](https://docs.securityonion.net/en/3/main/hunt/) · [Dashboards and OQL](https://docs.securityonion.net/en/3/main/dashboards/) · [PCAP](https://docs.securityonion.net/en/3/main/pcap/)

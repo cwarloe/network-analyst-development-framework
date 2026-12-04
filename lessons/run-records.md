@@ -204,9 +204,17 @@ No runs recorded yet. Nothing in this repository has been used by anyone other t
 
 
 
-## TC3 formative learner trial (evaluation revision 1.2)
+## Security Onion case trial
 
-Use [the TC3 pilot](https://cwarloe.github.io/network-analyst-development-framework/atf/tc3.html) when the volunteer already has enough general IT context to attempt a small SOC investigation. This does not replace the first Lesson 01 run recommended above. No human trial has yet been conducted. The evaluation specialist observes how the experience works; an experienced SOC analyst independently reviews the work for technical and operational defensibility. These are assignments for an actual run, not claims that independent reviewers have already been recruited.
+Use [First Hunt](dns-first-hunt.md) if the learner needs a walkthrough. For an independent attempt, choose [Investigation 06](06-application-investigation.md) or [Investigation 07](07-outbound-investigation.md) and have the learner work in their Import lab. Preserve their first handoff and significant console searches along with any assistance, new evidence and revisions. Use the case's reviewer companion for the debrief. Record a blocked import or tool problem separately from the learner's reasoning.
+
+## Historical TC3 formative trial design
+
+<a id="tc3-formative-learner-trial-evaluation-revision-12"></a>
+
+This section records the plan for the earlier browser prototype. Use the Security Onion case trial above for current investigations.
+
+The trial proposed using [the TC3 pilot](https://cwarloe.github.io/network-analyst-development-framework/atf/tc3.html) when the volunteer already has enough general IT context to attempt a small SOC investigation. This does not replace the first Lesson 01 run recommended above. No human trial has yet been conducted. The evaluation specialist observes how the experience works; an experienced SOC analyst independently reviews the work for technical and operational defensibility. These are assignments for an actual run, not claims that independent reviewers have already been recruited.
 
 **Before the trial:** obtain voluntary consent to retain synthetic work products, assign a pseudonym, record role experience and prior exposure to these cases or Hunt, use a fresh browser profile if needed, and check that the page, search, save, reveal and export work on that device. Do not collect employer data, real IPs, credentials or incident details; share exports privately with the agreed reviewer only. Do not open case solutions first. Budget roughly 60–120 minutes across sessions for B/W/C/G/I and 20–30 minutes for D; these are planning estimates to be replaced by observed time, not performance limits.
 

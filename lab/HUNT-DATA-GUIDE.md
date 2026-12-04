@@ -1,6 +1,6 @@
 # Hunt Telemetry Engine Guide: Operating the Harrowmere Data Lake
 
-This guide explains how to generate, explore, and query the **Book 2 (*The Hunter's Eye*)** enterprise threat hunting datasets using [`generate-hunt-telemetry.py`](generate-hunt-telemetry.py).
+This guide documents the Book 2 data generator. Indexed course work uses [Security Onion Console](../BOOK-2.md#using-your-security-onion-lab). The SQLite and NDJSON exports are for inspecting the generated records and developing import support. Use the written drills while full Book 2 case ingestion is pending.
 
 ---
 
@@ -67,7 +67,7 @@ The [Harrowmere network map](../assets/harrowmere-network-map.svg) is a reusable
 
 ## 3. Supported Formats & Analysis Workflows
 
-### Option A: Lightning-Fast Local SQL (Zero Server Setup)
+### Inspect the generator output with SQL
 The generator builds an indexed SQLite database at `lab/hunt-data/hunt_telemetry.db` containing `conn_log`, `dns_log`, `http_log`, and `ssl_log`.
 
 You can query it immediately using any SQLite client or Python:
@@ -112,14 +112,14 @@ ORDER BY entropy DESC
 LIMIT 15;
 ```
 
-### Option B: Security Onion / Elasticsearch / Kibana Import
+### NDJSON export and import status
 The generator exports gzip-compressed Elastic Common Schema (ECS) formatted NDJSON files to `lab/hunt-data/`:
 * `conn.ndjson.gz`
 * `dns.ndjson.gz`
 * `http.ndjson.gz`
 * `ssl.ndjson.gz`
 
-**Import caveat:** These are record-level NDJSON files, **not** Elasticsearch `_bulk` request bodies. `_bulk` needs an action/metadata line for each record, a concrete write target, and an authenticated endpoint configured for your lab. Piping these files directly to `_bulk` will fail. SQLite is the supported zero-setup learner workflow; do not claim a working Security Onion integration until a version-specific ingestion adapter is implemented and tested.
+**Import caveat:** These are record-level NDJSON files, **not** Elasticsearch `_bulk` request bodies. `_bulk` needs an action/metadata line for each record, a concrete write target, and an authenticated endpoint configured for your lab. Piping these files directly to `_bulk` will fail. Security Onion Grid accepts PCAP or EVTX. The generator export still needs a supported, tested ingestion path before learners can investigate it in the console.
 
 ---
 

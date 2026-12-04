@@ -4,7 +4,7 @@ Every capture this project ships is generated here and validated before it is us
 
 ## No existing lab? Rent one private Import node
 
-Follow the [verified Security Onion Import setup](security-onion-setup.md) for Contabo provisioning, the ISO and VNC installer, the setup wizard, console access, and a first DNS import. If you already have an authorized Import lab, start with [the first import](security-onion-setup.md#verify-the-first-import) or go directly to [the application-failures exercise](#from-augmented-soc-to-actual-indexed-evidence).
+Follow the [verified Security Onion Import setup](security-onion-setup.md) for Contabo provisioning, the ISO and VNC installer, the setup wizard, console access, and a first DNS import. If you already have an authorized Import lab, start with [First Hunt](../lessons/dns-first-hunt.md) or open the [indexed investigations](#indexed-investigations).
 
 ## Why not just download a public dataset
 
@@ -29,9 +29,9 @@ The traffic is real. Real sockets, real DNS resolvers on the public internet, a 
 
 The validator asserts on Zeek's **native** field names (`id.orig_h`, `conn_state`) because it runs Zeek directly. That is deliberate and should not be "corrected" to the Security Onion names — those are produced later, by the Elasticsearch ingest pipeline, which the validator does not run. The lessons use the Security Onion names because that is what an analyst searches; see [`lessons/field-names.md`](../lessons/field-names.md).
 
-The second check is the one that decides. The target environment for this material is Security Onion with the Elastic stack, where analysts work in Hunt and Kibana against Zeek logs and only pivot to the packets when the logs raise a question. A capture that Wireshark renders beautifully but Zeek will not parse is **invisible** in that workflow. It teaches nothing, because nobody would ever find it.
+The second check is the one that decides. The target environment for this material is Security Onion with the Elastic stack, where analysts work in Hunt and Dashboards against Zeek logs and only pivot to the packets when the logs raise a question. A capture that Wireshark renders beautifully but Zeek will not parse is **invisible** in that workflow. It teaches nothing, because nobody would ever find it.
 
-This applies regardless of where a capture came from. A file pulled off a production tap that Zeek chokes on is a bad file for training purposes. Real is not the standard; **ingestible and correctly interpreted** is the standard. Begin with the end in mind: the end is a searchable log in Kibana.
+This applies regardless of where a capture came from. A file pulled off a production tap that Zeek chokes on is a bad file for training purposes. Real is not the standard; **ingestible and correctly interpreted** is the standard. Begin with the end in mind: the end is a searchable event in the console.
 
 Anonymization has to respect this too. Rewriting addresses is fine; rewriting them into something Zeek then misreads is not. That is why the rewriter recomputes checksums rather than leaving them stale, and why validation runs after anonymization rather than before.
 
@@ -243,18 +243,6 @@ It is worth noticing what nearly happened. A defective file passed a green local
 The gate has already earned itself three times. It caught a `403` response advertising `Content-Length: 43` for a 44-byte body, and it caught plaintext HTTP mapped to port 443, which made Zeek run the SSL analyzer and log a protocol violation that was an artefact of the anonymization rather than anything in the traffic. Both would have shipped as "looks fine in Wireshark."
 
 
-## From Augmented SOC to actual indexed evidence
+## Indexed investigations
 
-Optional transfer exercise after TC3. Do not read Lesson 06's worked solution before the first attempt if the capture is unfamiliar. This is an additional practice task, not a calibrated transfer assessment.
-
-**Ticket:** Several users report that a finance application is unreliable. Some requests hang, others fail immediately, and some eventually complete. A colleague wants to route every ticket to Network Engineering. You have one capture from the client-side observation point. Determine whether a single explanation fits the evidence; prepare a bounded handoff with next evidence requests and an appropriate owner or owners. No relevant destination, peer group, or fault classification is supplied. Do not invent host ownership or root cause where the evidence cannot establish it.
-
-1. Download the existing [06-failures capture](../assets/pcaps/06-failures.pcap) using GitHub's download control. It contains real lab-generated socket traffic, not production traffic or actual intrusion evidence. See the validation notes above.
-2. Use a dedicated, authorized Security Onion lab/Import installation, **not a production SOC**. In the [Grid page](https://docs.securityonion.net/en/3/main/grid/), upload the capture using the supported PCAP import feature. See the official [PCAP testing and import guidance](https://docs.securityonion.net/en/3/main/pcaps/). Import runs the sensor/indexing path and preserves the original event times; use the import's result link or original capture time range, rather than today's date. No special installation or production changes are part of this exercise.
-3. Start with indexed evidence in Hunt. Identify available datasets, client flows and relevant time range yourself. Inspect connection behavior and protocol metadata; look at packets only to resolve a question that indexed evidence cannot answer. Before a discriminating search, write what you expect to see and what would change your explanation. Record the query, source fields and result. Keep the original assessment.
-4. Write a concise handoff that identifies observations, distinguishes possible mechanisms, explains residual uncertainty and routes follow-up. Ask a reviewer to challenge your reasoning using only the initial evidence. Revise and preserve both versions. Only afterwards compare with [Lesson 06](../lessons/06-when-it-breaks.md). If you have already worked that lesson, treat this as real-tool practice, not an unfamiliar transfer task.
-5. Record which fields actually appeared, which differed from the simulator, and whether a missing event was caused by time, ingestion, or another limitation. Compare field mappings with [the version-specific reference](../lessons/field-names.md). Share only non-sensitive synthetic-lab work with the reviewer, not employer records.
-
-**Next variation:** [07-suspicious capture](../assets/pcaps/07-suspicious.pcap) contains lab-generated traffic with suspicious-looking and benign-looking shapes. Use it to practice competing explanations against real sensor output; it is not a genuine intrusion capture. Do not expect the simulator's synthetic identifiers or specific counts to match either file.
-
-The captures exist and their prior Zeek/Wireshark validation is documented above. This new exercise has not been run through an actual Security Onion 3.2 ingest in this consultation; actual fields and alert output depend on the installed pipeline and rules. A genuine public intrusion capture still needs current source/license and ingestion checks. The [roadmap](../ROADMAP.md) retains that boundary.
+Use the [import guide](../lessons/security-onion-groupby-primer.md) in your Security Onion Console. Start with [First Hunt](../lessons/dns-first-hunt.md), then import [Investigation 06](../lessons/06-application-investigation.md) and [Investigation 07](../lessons/07-outbound-investigation.md) as separate cases. Each case includes its original capture window and a reviewer companion. The companions record packet observations and identify the searches and indexed results still to verify on 3.4.0. The capture validation gate above tests packet dissection and native Zeek output.

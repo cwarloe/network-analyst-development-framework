@@ -2,7 +2,9 @@
 
 Read after the learner writes their first note. These observations came from the Wireshark DNS sample imported into Security Onion 3.4.0. Import IDs are assigned by the lab. Use the learner's import ID, absolute time range and row values when reproducing the pivot.
 
-## Checks reproduced in Hunt
+## Prior live checks in Hunt
+
+Use the three scoped searches in [First Hunt](dns-first-hunt.md#follow-one-exchange). The results below are the recorded 3.4.0 run. PCAP from the event menu is an additional check when the question requires packet evidence.
 
 | Check | Observed result |
 |---|---|

@@ -8,8 +8,14 @@
 - **Date:** 2026-08-25
 - **Capability targets:** TH-5 (Beacon Timing Analysis), TH-6 (Statistical Jitter Profiling), IR-3 (Machine vs Human Behavioral Discrimination)
 - **Time:** about 2.5 hours
-- **Workbench:** Security Onion Hunt, Kibana, Elasticsearch (KQL / Lucene / ES|QL), Python / Jupyter
-- **Dataset:** 7 days of Zeek connection records (`conn.log`) tracking outbound TLS flows from Engineering Workstation `10.42.18.91`
+- **Workbench:** Security Onion Console (**Hunt** or **Dashboards**) for an indexed case.
+- **Case data required:** 7 days of Zeek connection records (`conn.log`) tracking outbound TLS flows from Engineering Workstation `10.42.18.91`
+
+## Work in the console
+
+The supplied drill below is runnable as written. The full console investigation requires an already indexed case dataset in your authorized lab. The [Book 2 data notes](../../BOOK-2.md#using-your-security-onion-lab) explain the limits of the repository export. For console mechanics, use [Working an import](../security-onion-groupby-primer.md).
+
+In Hunt, use the case window and select a flow population by source, destination and port. Read individual connection timestamps in time order and calculate the differences between consecutive events. A time bucket counts starts within a period. Use individual timestamps for inter-arrival timing and check for retries, missing events or mixed series before interpreting the result.
 
 ---
 
@@ -61,37 +67,9 @@ Distribution Density
 
 ---
 
-## 2. Elasticsearch Date Histogram & Interval Profiling
+## 2. Check timing with individual events
 
-In **Kibana Dev Tools** (or another Elasticsearch API client), calculate connection frequency across time using a `date_histogram` aggregation. The raw `POST` request below **does not run in the Security Onion Hunt search bar**, which accepts OQL rather than Elasticsearch request bodies:
-
-```json
-POST /so-zeek-conn-*/_search
-{
-  "size": 0,
-  "query": {
-    "bool": {
-      "filter": [
-        { "term": { "source.ip": "10.42.18.91" } },
-        { "term": { "destination.ip": "198.51.100.84" } },
-        { "range": { "@timestamp": { "gte": "now-7d" } } }
-      ]
-    }
-  },
-  "aggs": {
-    "minute_buckets": {
-      "date_histogram": {
-        "field": "@timestamp",
-        "fixed_interval": "1m"
-      }
-    }
-  }
-}
-```
-
-If every 1-minute bucket consistently contains exactly 1 or 0 connections across 24 hours, including overnight periods and weekends, machine automation is confirmed.
-
----
+For an indexed case, use the Hunt Events table to read chronological connection starts for the same source and destination. Record the timestamp order and coverage. Compare inter-arrival times and byte counts with the explanations you are considering. If a chart suggests periodicity, check the actual intervals on the rows. Different processes can produce similar timing.
 
 ## 3. Interactive Micro-Drills
 

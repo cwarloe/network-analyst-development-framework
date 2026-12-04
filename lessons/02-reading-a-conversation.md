@@ -8,7 +8,7 @@
 - **Capability targets:** OC-1, OC-2, OE-1
 - **Evidence families:** EF-1, EF-2
 - **Time:** about 2 hours
-- **Requires:** [`assets/pcaps/02-conversation.pcap`](../assets/pcaps/02-conversation.pcap), and Wireshark or `tshark`. Zeek is useful but optional — its output is reproduced in the text. Everything else is in this file.
+- **Requires:** [`assets/pcaps/02-conversation.pcap`](../assets/pcaps/02-conversation.pcap), an authorized Security Onion Import lab, and Wireshark or `tshark` for packet inspection. Everything else is in this file.
 - **Assumes:** [Lesson 01](01-what-the-analyst-is-for.md). You can separate what you saw from what you concluded.
 
 <div class="pcap-download-box">
@@ -18,6 +18,12 @@
   </div>
   <a href="assets/pcaps/02-conversation.pcap" download="02-conversation.pcap" class="pcap-download-btn">📥 Download PCAP</a>
 </div>
+
+## Open the capture in Security Onion
+
+[Import this capture on its own](security-onion-groupby-primer.md#import-and-recover-the-scope). Keep its `import.id` filter and use the original range **2026-08-19 05:20:35–05:20:36 UTC** if you need to set it manually. In Hunt, look for `zeek.conn` under `event.dataset` using the values returned by your import. Expand a connection row. Keep the import in scope and use its `log.id.uid` to find the related application record. Compare transport state with HTTP method and status, then use **PCAP** to see what the summaries leave out.
+
+Live 3.4.0 ingestion for this capture is pending verification. Use the worked values below to compare with what you observe, and keep packet and indexed evidence distinct.
 
 ## Why this lesson exists
 
@@ -31,7 +37,7 @@ The unit you read is a **conversation**: one client, one server, one port pair, 
 
 You are about to meet five pieces of software in two paragraphs. Here is the whole relationship, once, so you are not assembling it from context later.
 
-A **capture** — a `.pcap` file — is a recording of packets in order, exactly as they crossed one point on the network. **Wireshark** opens a capture and shows you every packet; **`tshark`** is the same program at the command line. **Zeek** reads that identical file and does something different: instead of showing you packets, it writes *summary logs* — one line per conversation, in files called `conn.log`, `http.log`, `dns.log`. **Security Onion** is a platform that runs Zeek continuously against live traffic and loads those logs into **Elasticsearch**, a search index; **Hunt** and **Kibana** are the two interfaces you search it with.
+A **capture** — a `.pcap` file — is a recording of packets in order, exactly as they crossed one point on the network. **Wireshark** opens a capture and shows you every packet; **`tshark`** is the same program at the command line. **Zeek** reads that identical file and does something different: instead of showing you packets, it writes *summary logs* — one line per conversation, in files called `conn.log`, `http.log`, `dns.log`. **Security Onion** is a platform that runs Zeek continuously against live traffic and loads those logs into **Elasticsearch**, a search index; **Hunt** and **Dashboards** are the Console views you will use.
 
 So there are two views of the same traffic: **the packets themselves, and Zeek's summary of them.** This whole course moves back and forth between those two views, and knowing which one you are looking at is most of the skill.
 
@@ -47,7 +53,7 @@ It is checked two ways before it ships: Wireshark must dissect it cleanly, and Z
 
 ## Start where you would actually start
 
-In a Security Onion deployment you do not open Wireshark first. You start in Hunt or Kibana, looking at what Zeek already made of the traffic and Elasticsearch already indexed.
+Begin with the imported records in Hunt. The worked rows below represent prior Zeek output using indexed field names.
 
 Search for this host's connections and you get one document per conversation. The fields, as Security Onion names them:
 

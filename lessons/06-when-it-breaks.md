@@ -1,5 +1,7 @@
 # Lesson 06 — When It Breaks
 
+> **Worked debrief.** For an independent attempt in Security Onion, do [Investigation 06](06-application-investigation.md) first. The sections below discuss the results.
+
 ## At a glance
 
 - **Part of:** [the course plan](/COURSE.md)
@@ -45,7 +47,7 @@ That spread of descriptions is not users being unhelpful. It is the actual signa
 
 ## Start in the log
 
-Search this client's connections in Hunt or Kibana. Six documents, `event.dataset: conn`:
+Reuse the [Investigation 06 import](06-application-investigation.md#investigate-in-hunt) in Hunt. Keep its scope and compare the connection rows with the six records from the prior native Zeek run below. Confirm the actual `event.dataset` value in your import before filtering. Then use the row's tuple or shared UID to verify the sequence in the application rows or packets. Inspect the separate fragmentation capture with Wireshark for the IP reassembly exercise.
 
 ```
 source.port  destination.ip   destination.port  network.protocol  event.duration  client.bytes  server.bytes  connection.state  connection.history

@@ -14,7 +14,7 @@ On Wednesday afternoon, she dropped a printout of an internal security review on
 
 “Look at the capture file, `07-suspicious.pcap`, and read the connection logs,” Dana said. “Tell me whether you agree with the isolation recommendation.”
 
-I loaded the capture into our terminal and ran a summary over the hour of traffic:
+I opened the import result in Security Onion and used Hunt to review the destinations in the short capture:
 
 ```
 count  destination.ip   destination.port  network.protocol  client.bytes  server.bytes
@@ -40,7 +40,7 @@ I took out my notepad and wrote down four possible explanations:
 3. *Unwanted / Adware Software:* A browser extension or unauthorized freeware utility is periodically checking for ad configurations or metrics.
 4. *Active Malicious Intrusion:* A malware implant is maintaining an active [[c2_beaconing|C2 beacon]] check-in, using [[dns_tunneling|DNS tunneling]] for covert signaling and staging a data exfiltration channel.
 
-I stared at my list. All four explanations could account for periodic HTTP requests. All four were technically compatible with the presence of outbound connections. I couldn't disprove any of them from the terminal.
+I stared at my list. All four explanations could account for periodic HTTP requests. All four were technically compatible with the presence of outbound connections. The capture alone left all four open.
 
 I held the list up without leaving my chair, and Owen Kline came over to read it.
 
@@ -100,17 +100,13 @@ Dana leaned closer to the screen.
 
 I looked at the evidence. Dana was giving me an easy way out, offering a plausible benign explanation to see if I would retreat back into indecision.
 
-“It doesn't prove malice,” I said carefully. “A legitimate analytics library could exhibit this architecture. But here is why I rank the malicious explanation higher than the approved software explanation: the DNS channel is querying 78-character TXT records with 48 characters of high-entropy encoding, forty times an hour, with zero caching. That is not standard web browsing. That is an active bidirectional data channel.”
+“It doesn't prove malice,” I said carefully. “A legitimate analytics library could exhibit this architecture. But here is why I rank the malicious explanation higher than the approved software explanation: the DNS channel is querying 78-character TXT records with 48 characters of high-entropy encoding, forty times in the excerpt, each with a different label. That is not standard web browsing. That is an active bidirectional data channel.”
 
 I turned to Owen. “What would settle it immediately?”
 
 “A peer check across the SIEM,” Owen replied. “Query the logs for any other workstation resolving `cdn-metrics.example` over the last thirty days. If two hundred laptops talk to it, Leah’s team probably licensed a new performance monitoring widget. If only `192.0.2.10` talks to it, the benign explanation takes a direct hit.”
 
-I opened our SIEM console and ran the query across the enterprise log repository for `cdn-metrics.example`.
-
-The search returned exactly one host: `192.0.2.10`.
-
-Zero other systems in the entire company had ever resolved that domain.
+I opened a separate Hunt search for `cdn-metrics.example` against Harrowmere’s enterprise DNS logs. In the thirty days of logs I checked, the search returned exactly one host: `192.0.2.10`.
 
 Dana leaned back in her chair and crossed her arms.
 

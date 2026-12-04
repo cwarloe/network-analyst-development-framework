@@ -8,8 +8,14 @@
 - **Date:** 2026-08-23
 - **Capability targets:** TH-1 (Hypothesis Formulation), TH-2 (Telemetry Scoping), OE-4 (Boundary Declaration), IR-1 (Observation vs Interpretation)
 - **Time:** about 2.5 hours
-- **Workbench:** Security Onion Hunt, Kibana, Elasticsearch (KQL / Lucene / ES|QL)
+- **Workbench:** Security Onion Console (**Hunt** or **Dashboards**) for an indexed case.
 - **Assumes:** [Book 1 Capstone](/lessons/09-capstone-encrypted-outbound-traffic/README.md). You can separate observation from interpretation, understand TCP/HTTP/TLS protocol mechanics, and declare evidence boundaries.
+
+## Work in the console
+
+The supplied drill below is runnable as written. The full console investigation requires an already indexed case dataset in your authorized lab. The [Book 2 data notes](../../BOOK-2.md#using-your-security-onion-lab) explain the limits of the repository export. For console mechanics, use [Working an import](../security-onion-groupby-primer.md).
+
+In Hunt, scope the original case time range and assigned subnet. Use the dataset names your search returns. Write a falsifiable prediction before you group or inspect any rows. Identify which indexed records and collection boundaries let you test it.
 
 ---
 
@@ -90,30 +96,13 @@ Evaluate the three statements below. Which **one** represents a rigorous, falsif
 
 ---
 
-## 3. Query Construction: Translating Hypotheses into Elastic Syntax
+## 3. Scope the evidence in Hunt
 
-In Security Onion Hunt and Kibana, threat hunters translate hypotheses into search queries using **Kibana Query Language (KQL)** and **Lucene**.
-
-### The Rule of Ingestion Scoping
-When querying 50 million records, broad queries will timeout or crash browser memory. A hunter always scopes queries in this strict order:
-
-1. **Dataset Scope:** Filter by `event.dataset` first (`conn`, `dns`, `ssl`, `http`).
-2. **Direction & Boundary:** Filter for external traffic (`network.direction: "outbound"` or private $\rightarrow$ public CIDR).
-3. **Aggregations:** Group by terms rather than pulling raw documents.
-
-```kql
-# Example KQL Hunt Query: Rare External Connections from Engineering Subnet
-event.dataset: "conn" 
-  and source.ip: 192.0.2.0/24 
-  and not (destination.ip: (10.0.0.0/8 or 172.16.0.0/12 or 192.168.0.0/16)) 
-  and network.bytes > 1000000
-```
-
----
+Start with the assigned time range and data scope. Use `event.dataset` to see which indexed sources can answer the question. Narrow using the fields on those rows and use grouped counts to locate records worth expanding. For outbound claims, check both endpoints against the case network map and confirm where the sensor was looking. A port number or an address category gives you a filter. You still need evidence of the actual service and direction.
 
 ## 4. Practice Application: The Engineering Subnet Hunt Case
 
-Review the simulated 24-hour telemetry aggregate from Harrowmere's Engineering CAD subnet (`192.0.2.100` to `192.0.2.150`).
+Review this supplied 24-hour telemetry aggregate from Harrowmere's Engineering CAD subnet (`192.0.2.100` to `192.0.2.150`).
 
 The team is investigating the hypothesis:
 > *"An adversary has established an unauthorized persistence channel from an engineering workstation to an external VPS using non-standard high ports, evading corporate proxy inspection."*

@@ -2,7 +2,7 @@
 ## Integrating Lessons 04, 05, and 06
 
 > **Operational Role:** Network Operations & Security Analyst at Harrowmere Equipment Group.  
-> **Prerequisites:** Completion of [Lesson 04](../04-what-encryption-hides.md), [Lesson 05](../05-vantage-point-and-evidence.md), and [Lesson 06](../06-when-it-breaks.md).  
+> **Prerequisites:** Completion of [Lesson 04](../04-what-encryption-hides.md), [Lesson 05](../05-vantage-point-and-evidence.md), and [Investigation 06](../06-application-investigation.md) with its [debrief](../06-when-it-breaks.md).
 > **Time Budget:** 45 minutes.  
 > **Supporting Files:** [Evidence Packet](evidence-packet.md) · [Review & Scoring Guide](review-guide.md).  
 > **Tools Required:** Text editor or markdown notebook. Raw telemetry is provided; no specialized tool installation is required.

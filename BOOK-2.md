@@ -1,8 +1,12 @@
 # Book 2 — The Hunter's Eye: Hypothesis-Driven Network Threat Hunting at Scale
 
-> **Status:** Active Curriculum & Architectural Baseline for Book 2  
-> **Prerequisites:** Completion of [Book 1 — Learning to See](BOOK-1.md) (Lessons 01–09 & Capstone).  
-> **Operational Paradigm:** Proactive, Self-Directed Threat Hunting & Detection Engineering across enterprise-scale telemetry in Security Onion, Elasticsearch, and Kibana.
+Read [Book 1 — Learning to See](BOOK-1.md) for the reactive investigations that lead into this track.
+
+## Using your Security Onion lab
+
+Use **Hunt** or **Dashboards** in your authorized Security Onion lab for indexed Book 2 work. Start from the case's available dataset and original time window. Keep the case filter in every search. For PCAP imports, that filter is `import.id`. [First Hunt](lessons/dns-first-hunt.md) demonstrates the mechanics with a separate sample.
+
+A full Book 2 console run still needs its case telemetry indexed and verified. The [Hunt data generator](lab/HUNT-DATA-GUIDE.md) exports SQLite and NDJSON. Grid's Import workflow accepts PCAP and EVTX. Until a supported import path is available for the authored fleet data, the supplied written drills and story are available. For a hands-on search with committed data, use [Investigation 07](lessons/07-outbound-investigation.md). Its short, single-host capture supports a bounded investigation.
 
 ---
 
@@ -28,7 +32,7 @@ Threat Model & Intelligence
            ↓
 [ 1. Falsifiable Hypothesis ] ──► "If an adversary is doing X, we will observe Y in telemetry Z."
            ↓
-[ 2. Telemetry Scoping ] ──────► Construct precise Elastic (ES|QL / KQL / Lucene) & Zeek queries.
+[ 2. Telemetry Scoping ] ──────► Scope the original time range, datasets and case evidence in Hunt.
            ↓
 [ 3. Outlier Stacking ] ───────► Long-tail / least-frequency analysis & statistical aggregation.
            ↓

@@ -1,5 +1,7 @@
 # Lesson 07 — When It's Suspicious
 
+> **Worked debrief.** For an independent attempt in Security Onion, do [Investigation 07](07-outbound-investigation.md) first. The sections below discuss the results.
+
 ## At a glance
 
 - **Part of:** [the course plan](/COURSE.md)
@@ -38,6 +40,8 @@ In Episode 11 (*More Than One Explanation*), Ethan is handed a review ticket whe
 > **The Situation:** A weekly review flags one workstation, `192.0.2.10`, for "unusual outbound activity." No alert fired. Nothing is broken. A colleague has already looked and says it is "clearly beaconing." You have a roughly 45-second excerpt of that host's traffic. The actual capture spans 2026-08-19 05:50:07.693–05:50:52.593 UTC.
 
 ## Start in the log
+
+Reuse the [Investigation 07 import](07-outbound-investigation.md#initial-evidence) and its original range. In Hunt or Dashboards, compare your indexed connection, HTTP and DNS rows with the worked results below. Check the dataset labels and field names on your deployment. The following command reproduces the earlier native Zeek output for comparison.
 
 ```
 zeek -C -r assets/pcaps/07-suspicious.pcap
@@ -86,7 +90,7 @@ Two traps worth naming explicitly:
 
 ## The DNS stream
 
-Forty documents with `event.dataset: dns`, all `dns.query.type_name: TXT`, every `dns.query.name` different:
+Forty documents with `event.dataset:zeek.dns`, all `dns.query.type_name: TXT`, every `dns.query.name` different:
 
 ```
 518ju0lyebhk9trcbmre07mvahtt8s1qirzf3px6w2o9afxo.d000.sync.cdn-metrics.example
@@ -233,7 +237,7 @@ Address these inside that structure:
 
 1. Your colleague said it is "clearly beaconing." Respond to that specifically — is it true, and is it useful?
 2. Explain why `198.51.100.70` is not in your finding, in a way that does not rely on the hostname sounding internal.
-3. If you had only `event.dataset: conn` and no HTTP or DNS documents, what could you still say? This is a real scenario — it is what encrypted traffic looks like after [lesson 04](04-what-encryption-hides.md).
+3. If you had only `event.dataset:zeek.conn` and no HTTP or DNS documents, what could you still say? This is a real scenario — it is what encrypted traffic looks like after [lesson 04](04-what-encryption-hides.md).
 4. Give one plausible, specific benign product that would produce all three `cdn-metrics.example` behaviors, and say what evidence would rule it in or out.
 5. The DNS queries defeat caching by design. Name a legitimate reason to do that.
 6. The TXT answers carry a sequence number starting near 8,607 while the client's own counter starts at zero. Give two readings of that, and say what evidence would separate them.

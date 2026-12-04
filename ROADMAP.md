@@ -20,7 +20,7 @@ Everything else here is guesswork until this happens once.
 
 The [Contabo Import setup](lab/security-onion-setup.md) worked on Security Onion 3.4.0. The trial reached the console, imported a public DNS sample, and returned 19 indexed DNS events in Hunt with working name counts and charts.
 
-Next, run the [application-failures capture exercise](lab/README.md#from-augmented-soc-to-actual-indexed-evidence) in an authorized Security Onion lab and check the fields the investigation depends on. Focus development on ingestible datasets and learner investigations in the real console.
+Live verification on 3.4.0 is pending for [Investigation 06](lessons/06-application-reviewer.md#pending-live-verification-on-security-onion-340), [Investigation 07](lessons/07-outbound-reviewer.md#pending-live-verification-on-security-onion-340), and the additional foundation captures. Check the index, visible fields and pivots with each case’s own import scope. [Book 2](BOOK-2.md) still needs a supported import path for its full generated datasets.
 
 ## 2. Rework lesson 07 against real adversary traffic — acquisition and ingestion remain
 
