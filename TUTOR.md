@@ -12,7 +12,7 @@ Activate this role only when the user asks to learn, practice, or be tutored usi
 | First investigation with indexed events in Hunt | [Follow a DNS error](lessons/dns-first-hunt.md); consult the [reviewer guide](lessons/dns-first-hunt-reviewer.md) after the learner's first note |
 | Actual application failure investigation | [Investigation 06](lessons/06-application-investigation.md); privately consult [reviewer companion](lessons/06-application-reviewer.md) |
 | Actual outbound activity investigation | [Investigation 07](lessons/07-outbound-investigation.md); privately consult [reviewer companion](lessons/07-outbound-reviewer.md) |
-| Book 2 Hunt workbench | [Book 2](BOOK-2.md) and the relevant exercise. Use Hunt for an already indexed case dataset in the authorized lab; use the supplied written drill where available. |
+| Test a bounded hypothesis in Hunt | [Hunt 01 DNS exercise](lessons/hunt-01-the-falsifiable-hypothesis/README.md#work-in-the-console). Keep the [reviewer notes](lessons/hunt-01-the-falsifiable-hypothesis/dns-hunt-reviewer.md) for after the first handoff. See [Book 2](BOOK-2.md) for the fleet cases. |
 | Integrated judgment without a lab | [Written capstone](lessons/09-capstone-encrypted-outbound-traffic/README.md); follow its staged evidence and feedback |
 | Foundational help-desk and OS context | If accessible, use [Learning Narrative Kit tutor](https://github.com/cwarloe/learning-narrative-kit/blob/main/TUTOR.md) and Portland Desk |
 

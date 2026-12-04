@@ -13,9 +13,16 @@
 
 ## Work in the console
 
-The supplied drill below is runnable as written. The full console investigation requires an already indexed case dataset in your authorized lab. The [Book 2 data notes](../../BOOK-2.md#using-your-security-onion-lab) explain the limits of the repository export. For console mechanics, use [Working an import](../security-onion-groupby-primer.md).
+**Can a DNS response code stand in for a successful IPv4 lookup?** Before using `NOERROR` in a DNS success dashboard, the shift lead wants the proposed rule tested against the [DNS capture from Lesson 03](../../assets/pcaps/03-dns.pcap). The capture shows one client and one resolver over a few seconds. Allow about 15–20 minutes for this exercise.
 
-In Hunt, scope the original case time range and assigned subnet. Use the dataset names your search returns. Write a falsifiable prediction before you group or inspect any rows. Identify which indexed records and collection boundaries let you test it.
+In Portland Desk, Ethan checks the workstation's cache, hosts file, and choice of resolver when employees cannot reach payroll. Here you are reviewing what the resolver actually answered at the sensor. Both tasks ask you to trace what happened before you call the lookup successful. [Portland Desk, Episode 04](https://github.com/cwarloe/learning-narrative-kit/blob/main/docs/portland-desk/narrative/04-the-name-is-not-the-number.md)
+
+1. **Write a prediction before searching.** Test this claim: *Every observed `NOERROR` reply to an A query in this capture has at least one IPv4 address in its answer section.* Write what would refute it. State what an empty search would leave unresolved.
+2. **Open Hunt.** [Import the capture separately](../security-onion-groupby-primer.md#import-and-recover-the-scope), or reuse its original result if you imported it for Lesson 03. Keep the `import.id` clause and the original absolute window **2026-08-19 05:06:30–05:06:37 UTC**. Check which DNS dataset your import produced. Use the indexed query type and response code to build the population for your test. [Field mapping](../field-names.md#dns)
+3. **Look for a counterexample.** Expand individual DNS events and compare the answer details. Write down the exact query you ran. If a row has no answer field, use **Actions → PCAP** or the original capture to check the matching request and reply before drawing a conclusion. Compare endpoints, ports, and time. Determine what the packet shows and what the index shows.
+4. **Hand off your finding.** In one paragraph, report whether the capture refutes the claim, supports it within the scope checked, or leaves it unresolved. Cite the decisive event or packet. Say what the proposed dashboard can count and what additional evidence you would need to say that an application reached the service.
+
+After your first handoff, open the [reviewer notes](dns-hunt-reviewer.md). Continue below for the written fleet-scale drill. The [Book 2 data notes](../../BOOK-2.md#using-your-security-onion-lab) cover the remaining fleet dataset work.
 
 ---
 
@@ -59,8 +66,8 @@ Every valid hunting hypothesis contains four distinct components:
 | :--- | :--- | :--- |
 | **1. Threat Actor Tradecraft** | MITRE ATT&CK technique or observable adversary tradecraft. | `T1071.001: Web Protocols`, `T1071.004: DNS Tunneling` |
 | **2. Environmental Scope** | Specific subnet, device role, or business workflow under hunt. | Engineering CAD workstations (`10.42.0.0/16`), branch VPN egress |
-| **3. Observable Wire Footprint** | Exact data fields and metrics that MUST appear if attack is occurring. | Low cardinality (`source.ip == 1`), persistent `conn_state`, script User-Agents |
-| **4. Falsification Condition** | Specific empirical finding that proves traffic is legitimate enterprise activity. | Destination resolves to approved CDN tenant list, managed browser hash match |
+| **3. Observable Wire Footprint** | Records and fields expected if the hypothesis holds within the sensor's coverage. | Low cardinality (`source.ip == 1`), persistent `conn_state`, script User-Agents |
+| **4. Falsification Condition** | Specific observation incompatible with the bounded claim. | Endpoint records link the observed socket to a managed browser when the claim requires a different process |
 
 ### The Falsification Test
 An unfalsifiable hypothesis is dangerous because any query result can be interpreted as "suspicious."
@@ -68,7 +75,7 @@ An unfalsifiable hypothesis is dangerous because any query result can be interpr
 * **Bad (Unfalsifiable / Fishing):** *"An adversary might be beaconing out of our network using HTTPS."*  
   *(Problem: Every machine in the company connects via HTTPS constantly. No search result can ever disprove this statement.)*
 * **Good (Falsifiable):** *"An adversary is using a non-standard HTTP client library to establish persistent, low-frequency egress to an untracked external IP from internal developer workstations."*  
-  *(Falsification criteria: If all matching User-Agent strings match corporate-managed browser hashes, or if the destination IPs resolve to Harrowmere's approved CDN tenant list, the hypothesis is falsified and the hunt concludes.)*
+  *(Falsification criteria: For a candidate connection, correlate its socket to the initiating process. A verified managed-browser process would refute the narrower claim that this connection used the non-standard library. A User-Agent string or an approved destination alone leaves the process unknown.)*
 
 ---
 
@@ -129,7 +136,7 @@ destination.ip    destination.port   flow_count   total_duration_sec   total_byt
     <ol>
       <li><strong>Peer Isolation:</strong> <code>203.0.113.88</code> was contacted by exactly <em>one host</em> (<code>192.0.2.114</code>), whereas the legitimate cloud services show broad adoption across 42–48 engineering workstations.</li>
       <li><strong>Persistent Interactive Shell / Tunnel:</strong> A single continuous connection spanning nearly 24 hours with low byte volume (14.8 MB) is the classic signature of an idle reverse shell or persistent SSH/VPN tunnel, maintaining an open TCP socket without bulk data transfer.</li>
-      <li><strong>Falsification Check:</strong> Check whether host <code>192.0.2.114</code> is assigned to a contractor or developer who has an approved change request or corporate exception to access an external client repository or dev server on port 8443. If an approved change ticket exists, the adversary hypothesis is disproven.</li>
+      <li><strong>Falsification Check:</strong> Check whether host <code>192.0.2.114</code> is assigned to a contractor or developer who has an approved change request or corporate exception to access an external client repository or dev server on port 8443. An approved change provides an explanation to test. Correlate it to the observed connection, host and process before using it to close the hunt.</li>
     </ol>
   </div>
 </details>
@@ -145,7 +152,7 @@ Draft a formal **Hunt Package Specification** for your team. Use this structure:
 3. **Falsifiable Hypothesis Statement:** One clear sentence defining the expected observation and the boundary.
 4. **Telemetry Scope:** Datasets, sensor locations, and date ranges required.
 5. **Elastic / KQL Search Queries:** The exact query syntax to isolate candidates from the enterprise baseline.
-6. **Falsification Criteria:** What specific evidence proves the finding is benign operations and closes the hunt without escalation.
+6. **Falsification Criteria:** What observation would refute the bounded claim, and what missing evidence would leave it unresolved.
 7. **Handoff Target:** What detection logic (Sigma or Elastic alert) should be authored if the hunt identifies unmonitored adversary behavior.
 
 ---
