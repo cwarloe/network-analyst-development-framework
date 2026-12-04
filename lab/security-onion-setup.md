@@ -50,4 +50,4 @@ See the vendor's [Import walkthrough](https://docs.securityonion.net/en/3/main/f
 
 4. Expand **Basic Metrics** to view the charts. **Group Metrics** shows counts by name. Under **Events**, click the arrow at the far left of a row to see indexed fields such as `dns.query.name`, `dns.response.code_name`, `source.ip` and `destination.ip`. The trial returned 19 DNS events, including three lookups each for `google.com` and `www.netbsd.org`. [Security Onion queries and metrics](https://docs.securityonion.net/en/3/main/dashboards/).
 
-This run verified ISO boot, Import setup, HTTPS login, DNS ingest and Hunt aggregation on one lab. The next technical trial is to import the [NADF application-failures capture](README.md#from-augmented-soc-to-actual-indexed-evidence) and verify its indexed fields.
+Continue with [First Hunt — follow a DNS error](../lessons/dns-first-hunt.md) using the same import. You can then move to the [application-failures investigation](../lessons/06-application-investigation.md) with its own capture.

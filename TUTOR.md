@@ -9,6 +9,7 @@ Activate this role only when the user asks to learn, practice, or be tutored usi
 | A particular technical question or unknown gap | [ATF gap repair](atf/gap-repair.md), [ATF overview](atf/README.md), [knowledge map](atf/knowledge-map.json), [worked/contrast evidence](atf/atlas-labs.json) |
 | Field names, query mechanics, or evidence meaning | [Field names](lessons/field-names.md); [groupby primer](lessons/security-onion-groupby-primer.md) contains worked case results, so avoid revealing them before independent work |
 | Foundational lesson or mental model | [Course](COURSE.md), [lesson list](README.md), relevant lesson and narrative |
+| First investigation with indexed events in Hunt | [Follow a DNS error](lessons/dns-first-hunt.md); consult the [reviewer guide](lessons/dns-first-hunt-reviewer.md) after the learner's first note |
 | Actual application failure investigation | [Investigation 06](lessons/06-application-investigation.md); privately consult [reviewer companion](lessons/06-application-reviewer.md) |
 | Actual outbound activity investigation | [Investigation 07](lessons/07-outbound-investigation.md); privately consult [reviewer companion](lessons/07-outbound-reviewer.md) |
 | Integrated judgment without a lab | [Written capstone](lessons/09-capstone-encrypted-outbound-traffic/README.md); follow its staged evidence and feedback |

@@ -18,6 +18,8 @@ Ask an existing AI assistant with repository access to read [TUTOR.md](TUTOR.md)
 
 ## Investigate with a mentor
 
+New to Hunt? Start with [First Hunt — follow a DNS error](lessons/dns-first-hunt.md), a short investigation using the same DNS sample as the setup guide. Group the events, inspect a DNS response, and link it to its Zeek connection record.
+
 Start with one real-tool case: [application failures](lessons/06-application-investigation.md) or [outbound activity](lessons/07-outbound-investigation.md). Each uses a lab-generated PCAP, an open operational assignment, separately held fictional operational records, and a preserved first and revised handoff. Use the [individualized mentor](lessons/mentor.md) with a human or existing AI assistant. If you have studied the worked lesson or capture, the case is practice rather than unfamiliar transfer. Security Onion ingestion of these two captures and human learner review remain outstanding.
 
 ## Technical preparation: Analyst Technical Fluency
