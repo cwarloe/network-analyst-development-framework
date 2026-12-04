@@ -6,6 +6,8 @@ Read [Book 1 — Learning to See](BOOK-1.md) for the reactive investigations tha
 
 Use **Hunt** or **Dashboards** in your authorized Security Onion lab for indexed Book 2 work. Start from the case's available dataset and original time window. Keep the case filter in every search. For PCAP imports, that filter is `import.id`. [First Hunt](lessons/dns-first-hunt.md) demonstrates the mechanics with a separate sample.
 
+Start with [Hunt 01 in Security Onion](lessons/hunt-01-the-falsifiable-hypothesis/README.md#work-in-the-console). It uses a committed DNS capture to practice testing one claim before searching the larger case. The capture evidence is verified and the indexed results await a live run.
+
 A full Book 2 console run still needs its case telemetry indexed and verified. The [Hunt data generator](lab/HUNT-DATA-GUIDE.md) exports SQLite and NDJSON. Grid's Import workflow accepts PCAP and EVTX. Until a supported import path is available for the authored fleet data, the supplied written drills and story are available. For a hands-on search with committed data, use [Investigation 07](lessons/07-outbound-investigation.md). Its short, single-host capture supports a bounded investigation.
 
 ---

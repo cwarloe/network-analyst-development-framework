@@ -206,7 +206,13 @@ No runs recorded yet. Nothing in this repository has been used by anyone other t
 
 ## Security Onion case trial
 
-Use [First Hunt](dns-first-hunt.md) if the learner needs a walkthrough. For an independent attempt, choose [Investigation 06](06-application-investigation.md) or [Investigation 07](07-outbound-investigation.md) and have the learner work in their Import lab. Preserve their first handoff and significant console searches along with any assistance, new evidence and revisions. Use the case's reviewer companion for the debrief. Record a blocked import or tool problem separately from the learner's reasoning.
+### First pilot — Investigation 06
+
+Set aside about 30 minutes for one learner who has basic TCP knowledge and has not seen the case findings. Before the trial, check that the learner can open their authorized Import lab. Use [First Hunt](dns-first-hunt.md) with its separate sample if they need a console walkthrough.
+
+1. **Give the learner only [Investigation 06](06-application-investigation.md) and its linked capture.** Ask them to brief you as the shift lead. Let them choose how to investigate. If they get stuck, record their last query, what they expected, what they saw, and the help they requested. Keep an import or time-picker issue distinct from a wrong interpretation of a result.
+2. **Save their first handoff before feedback.** Notice whether they tie each conclusion to evidence and route the follow-up accordingly. If they ask for missing operational context, use the [reviewer companion](06-application-reviewer.md) and record what you shared and when.
+3. **Debrief a single consequential choice.** Ask, “Which event or packet changed your decision?” and “What could the client-side capture leave out?” Have them revise one claim or next step. Use the [existing run record](#the-template) to keep their first and revised handoffs, what blocked progress, and one lesson change the evidence supports.
 
 ## Historical TC3 formative trial design
 
