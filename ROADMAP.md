@@ -18,7 +18,9 @@ Everything else here is guesswork until this happens once.
 
 ### Real laboratory direction
 
-Stop developing the SOC replica. For the next technical trial, use a learner-owned or authorized Security Onion laboratory and the existing [real-tool capture exercise](lab/README.md#from-augmented-soc-to-actual-indexed-evidence). If no suitable lab is available, validate one inexpensive x86-64 cloud Import installation with the official installer, private access, and a reproducible minimal setup before publishing scripts or prices. No paid provisioning without approval. Do not build a parallel simulator or managed hosting service. Prioritize verified datasets and actual learner work over platform features.
+The [Contabo Import setup](lab/security-onion-setup.md) worked on Security Onion 3.4.0. The trial reached the console, imported a public DNS sample, and returned 19 indexed DNS events in Hunt with working name counts and charts.
+
+Next, run the [application-failures capture exercise](lab/README.md#from-augmented-soc-to-actual-indexed-evidence) in an authorized Security Onion lab and check the fields the investigation depends on. Focus development on ingestible datasets and learner investigations in the real console.
 
 ## 2. Rework lesson 07 against real adversary traffic — acquisition and ingestion remain
 

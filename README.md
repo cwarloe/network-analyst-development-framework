@@ -8,9 +8,9 @@ Training material for network analysts working in cyber defense. It teaches the 
 
 ## Laboratory: bring your own analytical environment
 
-Use a real Security Onion installation for hands-on indexed investigations: an authorized workplace training lab, a local x86-64 VM or dedicated home lab, or a personally rented cloud VM. For learners without a suitable lab, the intended fallback is a low-cost, repeatable setup using the official installation image and a few verified setup steps/scripts. That fallback has not yet been installation-tested; do not promise a price or one-command install. See the [capture lab](lab/README.md) and [official Import documentation](https://docs.securityonion.net/en/3/main/first-time-users/). Keep training data separate from production. Existing written lessons remain usable with their listed tools; the browser SOC prototype is not a prerequisite or an alternative development track.
+Use a real Security Onion installation for hands-on indexed investigations. An authorized workplace training lab, a local x86-64 VM, or a personally rented cloud VM can provide it. If you need a lab, follow the [verified Security Onion Import setup](lab/security-onion-setup.md). The Contabo trial ran Security Onion 3.4.0 and confirmed browser login, PCAP import, and searchable DNS events in Hunt. Keep training data separate from production. See the [capture lab](lab/README.md) for practice data.
 
-NADF supplies the investigation packages, not a replica of the analytical environment. New development prioritizes real ingestible captures, context, tasks and feedback.
+NADF supplies the investigation packages. New work focuses on ingestible captures, investigation context, tasks, and feedback using the real tools.
 
 ## Learn with an AI tutor
 
@@ -18,7 +18,7 @@ Ask an existing AI assistant with repository access to read [TUTOR.md](TUTOR.md)
 
 ## Investigate with a mentor
 
-Start with one real-tool case: [application failures](lessons/06-application-investigation.md) or [outbound activity](lessons/07-outbound-investigation.md). Each uses a lab-generated PCAP, an open operational assignment, separately held fictional operational records, and a preserved first and revised handoff. Use the [individualized mentor](lessons/mentor.md) with a human or existing AI assistant. If you have studied the worked lesson or capture, the case is practice rather than unfamiliar transfer. Actual SO 3.2 ingestion and human learner review remain outstanding.
+Start with one real-tool case: [application failures](lessons/06-application-investigation.md) or [outbound activity](lessons/07-outbound-investigation.md). Each uses a lab-generated PCAP, an open operational assignment, separately held fictional operational records, and a preserved first and revised handoff. Use the [individualized mentor](lessons/mentor.md) with a human or existing AI assistant. If you have studied the worked lesson or capture, the case is practice rather than unfamiliar transfer. Security Onion ingestion of these two captures and human learner review remain outstanding.
 
 ## Technical preparation: Analyst Technical Fluency
 
