@@ -32,14 +32,14 @@ A note on standards: Security Onion is ECS-influenced but not strictly ECS. HTTP
 
 | Zeek | Security Onion |
 |---|---|
-| `ts` | `event.ingested` (Kibana's time column is `@timestamp`) |
+| `ts` | Use the event timestamp in Hunt to scope imported records to the original capture time. |
 | `uid` | `log.id.uid` |
 | `id.orig_h` | `source.ip` — also copied to `client.ip` |
 | `id.orig_p` | `source.port` — also copied to `client.port` |
 | `id.resp_h` | `destination.ip` — also copied to `server.ip` |
 | `id.resp_p` | `destination.port` — also copied to `server.port` |
 | `community_id` | `network.community_id` |
-| *(log type)* | `event.dataset` — `conn`, `http`, `dns`, `ssl`, `x509` |
+| *(log type)* | `event.dataset` — observed as `zeek.dns` and `zeek.conn` in the 3.4.0 First Hunt import. Group by this field to discover the labels in your import. |
 
 `log.id.uid` is the pivot. Every log Zeek wrote about one conversation carries the same value, so it is how you get from a connection to the HTTP request inside it.
 

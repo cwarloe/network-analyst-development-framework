@@ -8,10 +8,15 @@
 - **Date:** 2026-08-24
 - **Capability targets:** TH-3 (Least-Frequency Analysis), TH-4 (Cardinality & Stacking), OE-4 (Administrative Noise Discrimination), IR-2 (Hypothesis Testing)
 - **Time:** about 2.5 hours
-- **Workbench:** Security Onion Hunt, Kibana, Elasticsearch (KQL / Lucene / ES|QL)
-- **Dataset:** 500,000 Zeek connection & HTTP records across Harrowmere Engineering & CAD subnets (`conn.log`, `http.log`)
+- **Workbench:** Security Onion Console (**Hunt** or **Dashboards**) for an indexed case.
+- **Case data required:** 500,000 Zeek connection & HTTP records across Harrowmere Engineering & CAD subnets (`conn.log`, `http.log`)
 
-> **New to the Hunt screen?** Watch the [two-minute primer](../security-onion-groupby-primer.md) first. It shows this lesson's stack on the Hunt screen with `| groupby`. The data comes from the [Hunt data guide](../../lab/HUNT-DATA-GUIDE.md). It uses ECS-style field names such as `user_agent.original`, while Zeek logs imported from a pcap use Security Onion's names such as `http.useragent` (see [field-names.md](../field-names.md)). Check your data's field list before you copy a query.
+
+## Work in the console
+
+The supplied drill below is runnable as written. The full console investigation requires an already indexed case dataset in your authorized lab. The [Book 2 data notes](../../BOOK-2.md#using-your-security-onion-lab) explain the limits of the repository export. For console mechanics, use [Working an import](../security-onion-groupby-primer.md).
+
+In Hunt, scope the authorized case dataset and time range. Group HTTP records by the indexed user-agent field, then by that field and `source.ip` together. Compare the number of matching documents with the number of distinct sources in scope. Expand a candidate row and check the destination, service and host context before deciding what belongs in the ledger.
 
 ---
 
@@ -62,52 +67,9 @@ $$\text{Cardinality}(S) = |\{ \text{source.ip} \in \text{Bucket} \}|$$
 
 ---
 
-## 2. Elasticsearch Stacking Syntax
+## 2. Stack the case evidence in Hunt
 
-In **Kibana Dev Tools** (or another Elasticsearch API client), execute the following multi-bucket aggregation against `http.log`. **Do not paste this `POST` request into the Security Onion Hunt search bar**; Hunt accepts OQL, not raw Elasticsearch request bodies. For the equivalent Hunt-screen stacking workflow, see the [two-minute `groupby` primer](../security-onion-groupby-primer.md). Check [field names](../field-names.md) for your ingest source before running either version:
-
-```json
-POST /so-zeek-http-*/_search
-{
-  "size": 0,
-  "query": {
-    "range": {
-      "@timestamp": {
-        "gte": "now-48h"
-      }
-    }
-  },
-  "aggs": {
-    "stacked_user_agents": {
-      "terms": {
-        "field": "user_agent.original",
-        "size": 50,
-        "order": { "_count": "asc" }
-      },
-      "aggs": {
-        "unique_hosts": {
-          "cardinality": {
-            "field": "source.ip"
-          }
-        },
-        "destinations": {
-          "terms": {
-            "field": "destination.ip",
-            "size": 5
-          }
-        }
-      }
-    }
-  }
-}
-```
-
-### Reading the Query Results:
-- `order: { "_count": "asc" }`: Brings the rarest User-Agent strings to the top.
-- `unique_hosts`: Immediately tells you whether the client is deployed across 500 computers or only 1.
-- `destinations`: Reveals the external infrastructure receiving the communication.
-
----
+For an indexed case, scope to the HTTP dataset shown in Hunt. If the user-agent field is `http.useragent`, append `| groupby http.useragent source.ip` to the scoped query to see combinations and document counts. Use the actual field on your rows. Within each candidate user agent, review the distinct source values. In a limited results table, establish whether you can see all groups before making a fleet-wide cardinality claim. Count documents and distinct workstations separately.
 
 ## 3. Interactive Micro-Drills
 

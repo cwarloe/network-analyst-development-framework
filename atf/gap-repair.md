@@ -2,7 +2,7 @@
 
 This is the Swiss-cheese knowledge-gap companion, not an exam, certification path, SOC simulator or a prerequisite. Start with what slowed you down in an investigation. If you do not know what you are missing, use one of the small evidence comparisons below. The aim is a better working mental model, then a check in a new context.
 
-Use [ATF's existing reference console](https://cwarloe.github.io/network-analyst-development-framework/atf/) when a term or mechanism is unfamiliar. All evidence examples on this page are **synthetic selected indexed-field excerpts**, not fresh sensor output. No lab needed. Do not share employer data, credentials or real identifiers.
+Use the [indexed field reference](../lessons/field-names.md) or [knowledge map](knowledge-map.json) when a field or mechanism is unfamiliar. All evidence examples on this page are **synthetic selected indexed-field excerpts**, not fresh sensor output. No lab needed. Do not share employer data, credentials or real identifiers.
 
 ## Pick a starting point
 

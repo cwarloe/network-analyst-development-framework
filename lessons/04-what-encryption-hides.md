@@ -8,7 +8,7 @@
 - **Capability targets:** OC-2, OE-4
 - **Evidence families:** EF-2, EF-5
 - **Time:** about 2 hours
-- **Requires:** [`assets/pcaps/04-tls.pcap`](../assets/pcaps/04-tls.pcap), and Wireshark or `tshark`. Zeek is useful but optional — its output is reproduced in the text.
+- **Requires:** [`assets/pcaps/04-tls.pcap`](../assets/pcaps/04-tls.pcap), an authorized Security Onion Import lab, and Wireshark or `tshark` for packet inspection.
 - **Assumes:** [Lessons 02 and 03](02-reading-a-conversation.md). You can narrate a conversation and describe expected behavior.
 
 <div class="pcap-download-box">
@@ -18,6 +18,12 @@
   </div>
   <a href="assets/pcaps/04-tls.pcap" download="04-tls.pcap" class="pcap-download-btn">📥 Download PCAP</a>
 </div>
+
+## Open the capture in Security Onion
+
+[Import this capture on its own](security-onion-groupby-primer.md#import-and-recover-the-scope). Keep its `import.id` filter and use the original range **2026-08-22 20:58:25–20:58:26 UTC** if you need to set it manually. In Hunt, look for `zeek.ssl` under `event.dataset` using the values returned by your import. Compare the two TLS rows for server name, version and certificate fields. Use the row UID to connect TLS and connection summaries. Inspect the handshake via **PCAP** and Wireshark when you need the selected version or visible handshake fields.
+
+Live 3.4.0 ingestion for this capture is pending verification. Use the worked values below to compare with what you observe, and keep packet and indexed evidence distinct.
 
 ## Why this lesson exists
 
@@ -181,9 +187,9 @@ Nothing was attacked. Nobody hid anything from you deliberately. A server chose 
 
 ## The same two connections, in Security Onion
 
-Everything above came from the packets. Now look at what an analyst in Hunt or Kibana would actually have.
+Compare your expanded Hunt rows with these worked examples from prior Zeek output. The indexed fields you see depend on the import pipeline.
 
-Two documents with `event.dataset: ssl`, one per connection:
+Two documents with `event.dataset:zeek.ssl`, one per connection:
 
 ```
 destination.ip     198.51.100.20                             198.51.100.30
@@ -200,9 +206,9 @@ Read the last field. For the TLS 1.2 connection, Security Onion has a certificat
 Then count documents by dataset:
 
 ```
-event.dataset: conn     2 documents
-event.dataset: ssl      2 documents
-event.dataset: x509     1 document
+event.dataset:zeek.conn     2 documents
+event.dataset:zeek.ssl      2 documents
+event.dataset:zeek.x509     1 document
 ```
 
 `x509` is where certificate detail lives — subject, issuer, validity, key length, whether the certificate is a CA. It is what almost every certificate-based detection and dashboard is built on. Two TLS connections went past the sensor, both presenting the same certificate, and **one of them produced a document**:
@@ -280,7 +286,7 @@ Address all of these inside that structure:
 1. You have been told both connections carry the same certificate. **Prove it from the capture, or explain precisely why you cannot.** Then say what a reader of your assessment should conclude about any other claim you make that rests on the same kind of evidence.
 2. A colleague says stream 1 is more suspicious than stream 0, because "we can't see anything in it." Respond.
 3. The certificate in stream 0 is self-signed. State what that does and does not tell you, and what you would want to know before treating it as a finding.
-4. Your organization has a detection that alerts on self-signed certificates, built on `event.dataset: x509`. Describe exactly what it does against this capture — how many of the two connections it evaluates, and what it reports. Then describe what happens to it as the estate moves to TLS 1.3, and say what you would monitor to notice that happening.
+4. Your organization has a detection that alerts on self-signed certificates, built on `event.dataset:zeek.x509`. Describe exactly what it does against this capture — how many of the two connections it evaluates, and what it reports. Then describe what happens to it as the estate moves to TLS 1.3, and say what you would monitor to notice that happening.
 5. Stream 0 has 130 and 132 bytes of application data; stream 1's opaque records are 1068, 281 and 69 bytes. Can you conclude the requests differed? Justify carefully.
 6. Name the one field that leaks the destination hostname in both streams, say why it must, and say what would remove it.
 

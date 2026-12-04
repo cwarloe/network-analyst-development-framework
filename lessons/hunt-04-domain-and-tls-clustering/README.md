@@ -8,8 +8,14 @@
 - **Date:** 2026-08-26
 - **Capability targets:** TH-7 (Shannon Entropy on DNS), TH-8 (JA4/JA3 Handshake Stacking), IR-4 (CDN Discrimination & Domain Fronting)
 - **Time:** about 2.5 hours
-- **Workbench:** Security Onion Hunt, Kibana, Elasticsearch (KQL / Lucene / ES|QL), Zeek `dns.log` & `ssl.log`
-- **Dataset:** 41,000 DNS queries and 22,000 TLS sessions from Accounting Server `10.100.40.12`
+- **Workbench:** Security Onion Console (**Hunt** or **Dashboards**) for an indexed case.
+- **Case data required:** 41,000 DNS queries and 22,000 TLS sessions from Accounting Server `10.100.40.12`
+
+## Work in the console
+
+The supplied drill below is runnable as written. The full console investigation requires an already indexed case dataset in your authorized lab. The [Book 2 data notes](../../BOOK-2.md#using-your-security-onion-lab) explain the limits of the repository export. For console mechanics, use [Working an import](../security-onion-groupby-primer.md).
+
+In Hunt or Dashboards, scope the DNS and TLS records to the case window. Check which names, query types, TLS server names and fingerprints are present in expanded events. Use counts to choose records to inspect, then compare client, timestamp and the evidence available from each source. Name the endpoint or resolver evidence you would need to establish claims about application behavior.
 
 ---
 

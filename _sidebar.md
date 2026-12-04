@@ -20,6 +20,9 @@
   * [14: The Hunter's Crucible](/narrative/14-the-hunters-crucible.md)
 
 * [**The Technical Lessons**](/lessons/README.md)
+  * [First Hunt: Follow a DNS error](/lessons/dns-first-hunt.md)
+  * [Working an import in Security Onion](/lessons/security-onion-groupby-primer.md)
+  * [Security Onion Import lab setup](/lab/security-onion-setup.md)
   * [Self Check](/lessons/self-check.md)
   * [Day 0: Baseline Triage Alert](/lessons/00-baseline-alert.md)
   * [Lesson 01: What the Analyst Is For](/lessons/01-what-the-analyst-is-for.md)
@@ -31,9 +34,11 @@
   * [Milestone 1: Foundational Triage](/lessons/milestone-01-foundational-triage/README.md)
   * [Lesson 04: What Encryption Hides](/lessons/04-what-encryption-hides.md)
   * [Lesson 05: Vantage Point and Evidence](/lessons/05-vantage-point-and-evidence.md)
-  * [Lesson 06: When It Breaks](/lessons/06-when-it-breaks.md)
+  * [Investigation 06: Application failures](/lessons/06-application-investigation.md)
+    * [Lesson 06 worked debrief](/lessons/06-when-it-breaks.md)
   * [Milestone 2: Path Failure & Encryption](/lessons/milestone-02-path-failure-and-encryption/README.md)
-  * [Lesson 07: When It's Suspicious](/lessons/07-when-its-suspicious.md)
+  * [Investigation 07: Outbound activity](/lessons/07-outbound-investigation.md)
+    * [Lesson 07 worked debrief](/lessons/07-when-its-suspicious.md)
   * [Lesson 08: Judgment and Handoff](/lessons/08-judgment-and-handoff.md)
   * [Lesson 09: Capstone — Encrypted Outbound](/lessons/09-capstone-encrypted-outbound-traffic/README.md)
 
@@ -42,7 +47,6 @@
   * [Hunt 01: The Falsifiable Hypothesis (Workbench)](/lessons/hunt-01-the-falsifiable-hypothesis/README.md)
   * [Chapter 11: The Long Tail (Story)](/narrative/11-the-long-tail.md)
   * [Hunt 02: Least-Frequency Analysis (Workbench)](/lessons/hunt-02-least-frequency-analysis/README.md)
-    * [Primer: Stacking in Security Onion Hunt](/lessons/security-onion-groupby-primer.md)
   * [Chapter 12: The Heartbeat with a Stutter (Story)](/narrative/12-the-heartbeat-with-a-stutter.md)
   * [Hunt 03: Beaconing & Statistical Jitter (Workbench)](/lessons/hunt-03-beaconing-and-jitter/README.md)
   * [Chapter 13: The Forest and the Trees (Story)](/narrative/13-the-forest-and-the-trees.md)
@@ -51,6 +55,8 @@
   * [Hunt 05: The Whole-Fleet Crucible (Capstone)](/lessons/hunt-05-the-whole-fleet-crucible/README.md)
 
 * **Reference & Field Guides**
+  * [AI tutor](/TUTOR.md)
+  * [ATF gap repair](/atf/gap-repair.md)
   * [Master Glossary](/glossary.md)
   * [Field Names Mapping](/lessons/field-names.md)
   * [Book 1 Canon Architecture](/BOOK-1.md)

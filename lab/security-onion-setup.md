@@ -40,14 +40,6 @@ See the vendor's [Import walkthrough](https://docs.securityonion.net/en/3/main/f
 
 ## Verify the first import
 
-1. When Setup finishes, open `https://VPS_MANAGEMENT_IP` from the allowed computer and sign in with the console account. In **Grid**, expand your node and check **Process Status**, **Connection Status** and **Elasticsearch Status**. If the console times out during setup, check progress in VNC. From a Linux shell, `sudo so-status -i` checks installation and service status. The setup log is `/root/sosetup.log`. [Service status](https://docs.securityonion.net/en/3/main/so-status/) · [Setup logs](https://docs.securityonion.net/en/3/main/help/).
-2. Download [Wireshark's `dns.cap`](https://wiki.wireshark.org/uploads/__moin_import__/attachments/SampleCaptures/dns.cap). It's a libpcap file, so rename it to `dns.pcap` if the upload picker expects that extension. In **Grid**, expand the node and select **Upload PCAP/EVTX**. Upload the capture, then follow the completion link to the imported events. [Wireshark sample catalog](https://wiki.wireshark.org/SampleCaptures) · [Security Onion Grid import](https://docs.securityonion.net/en/3/main/grid/).
-3. If you start in **Hunt** directly, set an absolute range from **March 30, 2005 at 00:00 UTC** to **March 31, 2005 at 00:00 UTC**. The import keeps the capture timestamps. Run:
+Open `https://VPS_MANAGEMENT_IP` from the allowed computer and sign in with the console account. In **Grid**, expand your Import node and check **Process Status**, **Connection Status** and **Elasticsearch Status**. If the console times out during setup, check progress in VNC. From a Linux shell, `sudo so-status -i` checks installation and service status. The setup log is `/root/sosetup.log`. [Service status](https://docs.securityonion.net/en/3/main/so-status/) · [Setup logs](https://docs.securityonion.net/en/3/main/help/).
 
-   ```text
-   event.dataset:zeek.dns | groupby dns.query.name
-   ```
-
-4. Expand **Basic Metrics** to view the charts. **Group Metrics** shows counts by name. Under **Events**, click the arrow at the far left of a row to see indexed fields such as `dns.query.name`, `dns.response.code_name`, `source.ip` and `destination.ip`. The trial returned 19 DNS events, including three lookups each for `google.com` and `www.netbsd.org`. [Security Onion queries and metrics](https://docs.securityonion.net/en/3/main/dashboards/).
-
-Continue with [First Hunt — follow a DNS error](../lessons/dns-first-hunt.md) using the same import. You can then move to the [application-failures investigation](../lessons/06-application-investigation.md) with its own capture.
+Run [First Hunt](../lessons/dns-first-hunt.md) to import the sample, recover its original time range, and verify searchable events. Use [Working an import](../lessons/security-onion-groupby-primer.md) for any subsequent capture, including one-at-a-time SSH import.

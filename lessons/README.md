@@ -8,6 +8,10 @@ The technical lessons form the rigorous analytical spine of the **Network Analys
 
 ---
 
+## Work in Security Onion
+
+Use your authorized Import lab for indexed exercises. [First Hunt](/lessons/dns-first-hunt.md) walks through a DNS import. [Working an import](/lessons/security-onion-groupby-primer.md) covers scope, grouping and pivots. Save your first handoff for [Investigation 06](/lessons/06-application-investigation.md) or [Investigation 07](/lessons/07-outbound-investigation.md) before reading its worked debrief. The written cases supply their own evidence.
+
 ## Technical Curriculum Sequence
 
 | Module | Technical Lesson | Core Analytical Target | Evidence / Capture |
@@ -20,9 +24,9 @@ The technical lessons form the rigorous analytical spine of the **Network Analys
 | **M1** | [Milestone 1: Foundational Triage](/lessons/milestone-01-foundational-triage/README.md) | Multi-service triage: stripping smuggled words, dual-layer reading, CDN baselines | Synthetic triage packet |
 | **04** | [Lesson 04: What Encryption Hides](/lessons/04-what-encryption-hides.md) | TLS 1.3 visibility boundaries & 3-column bounded claims | `04-tls.pcap` |
 | **05** | [Lesson 05: Vantage Point and Evidence](/lessons/05-vantage-point-and-evidence.md) | Multi-vantage reasoning & evidence perishability clocks | Architecture case study |
-| **06** | [Lesson 06: When It Breaks](/lessons/06-when-it-breaks.md) | Active refusal (REJ) vs silent drop (S0) vs server stalls | `06-failures.pcap` & `06-fragmentation.pcap` |
+| **06** | [Investigation 06: Application failures](/lessons/06-application-investigation.md), then [worked debrief](/lessons/06-when-it-breaks.md) | Active refusal (REJ) vs silent drop (S0) vs server stalls | `06-failures.pcap` & `06-fragmentation.pcap` |
 | **M2** | [Milestone 2: Path Failure & Encryption](/lessons/milestone-02-path-failure-and-encryption/README.md) | Diagnosing path impairment vs server delays vs encrypted blindspots | Synthetic triage packet |
-| **07** | [Lesson 07: When It's Suspicious](/lessons/07-when-its-suspicious.md) | Beacon regularity, DNS entropy, and SOC Tri-Check | `07-suspicious.pcap` |
+| **07** | [Investigation 07: Outbound activity](/lessons/07-outbound-investigation.md), then [worked debrief](/lessons/07-when-its-suspicious.md) | Beacon regularity, DNS entropy, and SOC Tri-Check | `07-suspicious.pcap` |
 | **08** | [Lesson 08: Judgment and Handoff](/lessons/08-judgment-and-handoff.md) | Two-audience handoffs, confidence breakers, reversibility | 94/6 incident case study |
 | **09** | [Lesson 09: Capstone — Encrypted Outbound](/lessons/09-capstone-encrypted-outbound-traffic/README.md) | Whole-chain synthesis, staged contradictory telemetry | Capstone evidence packet |
 

@@ -8,7 +8,7 @@
 - **Capability targets:** IR-3, LR-1, LR-2
 - **Evidence families:** EF-3, EF-8
 - **Time:** about 90 minutes
-- **Requires:** [`assets/pcaps/e03-prediction.pcap`](../../assets/pcaps/e03-prediction.pcap), and Wireshark or `tshark`. Zeek is useful but optional — its output is reproduced in the text.
+- **Requires:** [`assets/pcaps/e03-prediction.pcap`](../../assets/pcaps/e03-prediction.pcap), and Wireshark or `tshark`. The staged evidence is supplied below. After submitting your work product, you can [inspect this capture in Security Onion](../security-onion-groupby-primer.md#import-and-recover-the-scope). Keep its import ID and the **2026-08-22 21:00:14–21:00:17 UTC** range. Opening the whole import early exposes later evidence.
 - **Assumes:** [Lesson 02](../02-reading-a-conversation.md). You can narrate one completed conversation: who started it, what was asked, what came back, who closed it.
 
 <div class="pcap-download-box">

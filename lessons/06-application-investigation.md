@@ -2,24 +2,30 @@
 
 **Harrowmere Equipment Group | Portland | Service desk escalation**
 
-Finance reports that its application is unreliable. Some users say it hangs; others get an immediate error; others report a slow response. The service desk wants to assign one network incident. The shift lead asks for an evidence-based handoff that identifies what can and cannot be attributed to the network, and whether separate investigations are needed.
+Finance has rolled out an updated client. Four tickets reached the queue during the morning login rush. Network Engineering reports healthy core links and low datacenter latency. Application Operations reports healthy service containers and points to socket errors. The service desk wants one network incident. Advise the shift lead whether the evidence supports one incident, what can be attributed to the network, and where each follow-up belongs.
 
 ## Initial evidence
 
-- [06-failures.pcap](../assets/pcaps/06-failures.pcap), real lab-generated traffic from a client observation point, not a production capture.
-- Managed workstation 192.0.2.10; one short excerpt from its attempts to reach application services. No server-side view, user-action correlation, change record or monitoring history is supplied.
-- Fictional business constraint: preserve finance operations; no configuration changes or containment are authorized.
+| Service from the rollout | Destination | What the ticket reports |
+|---|---|---|
+| User account directory | `198.51.100.30` | Immediate connection error |
+| Transaction processing gateway | `198.51.100.20` | Hangs until it times out |
+| Financial data export API | `198.51.100.50` | Slow response |
+| Quarterly reporting repository | `198.51.100.40` | Part of the report appears, then it crashes |
 
-Import only into an authorized training Security Onion installation using [the supported import workflow](https://docs.securityonion.net/en/3/main/so-import-pcap/). Use the import's result or original UTC capture interval 2026-08-19 05:42:19–05:42:37. Establish the available datasets and scope. Do not assume one packet equals one event, one connection equals one user complaint, or an absent response proves a firewall drop.
+- [06-failures.pcap](../assets/pcaps/06-failures.pcap) is a short lab-generated capture from the client side of workstation `192.0.2.10`. It has no server-side view or correlation to specific user actions. Treat the symptom reports as leads.
+- Preserve finance operations. Your assignment is analysis and handoff.
 
-## Investigate
+## Investigate in Hunt
 
-Start in Hunt, not a predetermined list of queries. Identify which observations distinguish the attempts. For at least one contested explanation, write what you expect to observe before the next check. Inspect actual indexed data, record the query and event references, and revise the explanation. Pivot to packets when a timing or sequencing claim requires them. Distinguish connection completion from application success.
+Import this capture by itself in your authorized lab using [Working an import](security-onion-groupby-primer.md). From the result link, keep the `import.id` filter and the absolute range covering **2026-08-19 05:42:19–05:42:37 UTC**. Start with the datasets and rows your import actually provides. [First Hunt](dns-first-hunt.md) is available if you need help operating the console.
 
-Your first handoff should enable a shift lead to route next work. State observed behavior, possible explanations, limitations, next evidence and likely owner or owners without inventing service ownership. Record why a particular check matters. No prescribed output format or mandatory search sequence.
+Choose which observations would distinguish the attempts. Before at least one consequential check, state what you expect to see and what result would change your explanation. Record the query, event references and any revision. Pivot to a related row or PCAP when the indexed summary leaves a timing or sequence question open.
 
-Request additional context through a reviewer using the [reviewer companion (spoilers)](06-application-reviewer.md). Save your first assessment before receiving individualized feedback. Use the [NADF mentor](mentor.md) or a human; preserve changes and why they were made. A mentor may answer tool questions without telling you the case solution.
+## Hand off the first assessment
 
-Afterward, compare against [Lesson 06](06-when-it-breaks.md) as supportive information. If you already worked that lesson or the same capture, treat this as practice and not novel transfer. If you use this as initial practice, choose [Investigation 07](07-outbound-investigation.md) as a different problem; do not use 06 again as an unseen delayed transfer. The worked lesson's example counts and field names must be checked against your own actual ingest.
+Give the shift lead observed behavior, possible explanations, evidence limits and the next check and likely owner for each unresolved question. Preserve the first version before receiving feedback. Ask for operational records through the reviewer and explain what each could resolve. Save a revision and why you made it.
 
-This is a small whole-task pilot; it does not establish workplace competence. The capture was previously validated with Zeek/Wireshark; its packet headers were reinspected 2026-12-03. No real Security Onion 3.2 ingest or learner trial for the package has been completed.
+Use a human or the [NADF mentor](mentor.md). The [reviewer companion](06-application-reviewer.md) holds the available supplemental records and case discussion. For a worked debrief, read [Lesson 06](06-when-it-breaks.md) after your first attempt. If the capture is already familiar, use it as practice. [Investigation 07](07-outbound-investigation.md) presents a different decision.
+
+The packet evidence has been checked. The indexed fields, exact searches and results for this capture are **pending live verification on Security Onion 3.4.0**. Record what your own import returns.

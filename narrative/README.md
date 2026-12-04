@@ -92,8 +92,8 @@ Decided 2026-08-21, before any of it was built, so it is not re-argued later.
 | 03 | [Names Have Behavior](03-names-have-behavior.md) | [Lesson 03](../lessons/03-names-and-expectations.md) |
 | 04 | [What Encryption Leaves Behind](04-what-encryption-leaves-behind.md) | [Lesson 04](../lessons/04-what-encryption-hides.md) |
 | 05 | [Where Are You Standing?](05-where-are-you-standing.md) | [Lesson 05](../lessons/05-vantage-point-and-evidence.md) |
-| 06 | [Conversations Have Structure](06-conversations-have-structure.md) | [Lesson 06](../lessons/06-when-it-breaks.md) |
-| 07 | [More Than One Explanation](07-more-than-one-explanation.md) | [Lesson 07](../lessons/07-when-its-suspicious.md) |
+| 06 | [Conversations Have Structure](06-conversations-have-structure.md) | [Investigation 06](../lessons/06-application-investigation.md) |
+| 07 | [More Than One Explanation](07-more-than-one-explanation.md) | [Investigation 07](../lessons/07-outbound-investigation.md) |
 | 08 | [What Can You Responsibly Say?](08-what-can-you-responsibly-say.md) | [Lesson 08](../lessons/08-judgment-and-handoff.md) |
 | 09 | [Decide Before You Disrupt](09-decide-before-you-disrupt.md) | [Lesson 09 Capstone: Encrypted Outbound Traffic](../lessons/09-capstone-encrypted-outbound-traffic/README.md) |
 
@@ -108,7 +108,7 @@ Decided 2026-08-21, before any of it was built, so it is not re-argued later.
 | 14 | [The Hunter's Crucible](14-the-hunters-crucible.md) | [Hunt 05 — The Whole-Fleet Crucible (Capstone)](../lessons/hunt-05-the-whole-fleet-crucible/README.md) |
 
 
-Vocabulary tables, At a glance blocks, and lesson bridge cards no longer sit in the chapter files. The table above and the [master glossary](../glossary.md) keep that map. A chapter should still read if every lesson title and number is stripped from it.
+Use the [master glossary](../glossary.md) for terms in the story. Chapters 06 and 07 show Ethan working each case through in Security Onion. If you want an independent first attempt, open the corresponding investigation before reading the chapter. The investigation gives you the original ticket and capture.
 
 The prologue plants four questions Dana counts off. [Lesson 02](../lessons/02-reading-a-conversation.md) first establishes what the same two conversations show; owner evidence and history are still needed to determine intended and habitual behavior. The immediate payoff is reconstruction, not a baseline or an authorization judgment.
 
