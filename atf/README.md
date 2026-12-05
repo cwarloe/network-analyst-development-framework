@@ -1,5 +1,5 @@
 # Analyst Technical Fluency (ATF)
-[Start with ATF gap repair](gap-repair.md). For an indexed investigation, open [First Hunt](../lessons/dns-first-hunt.md) in your Security Onion lab.
+[Start with ATF gap repair](gap-repair.md) or [compare packet evidence with Hunt records](gap-repair.md#packet-evidence-practice). For an indexed investigation, open [First Hunt](../lessons/dns-first-hunt.md) in your Security Onion lab.
 
 Optional preparation and ongoing reference for NADF. Start with the evidence an analyst sees **after Security Onion ingestion and Elasticsearch indexing**. Hunt and Kibana fields, search behavior, and visibility limits are the center of gravity. Native logs and packets are supporting pivots only when they explain indexed artifacts. Do not build a certification curriculum, linear course, scored quiz, system-administration course, or claim validated competence.
 

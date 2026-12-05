@@ -14,9 +14,22 @@ Use the [indexed field reference](../lessons/field-names.md) or [knowledge map](
 
 **D. Your own gap.** State the field, protocol behavior or investigation decision that confused you. Describe what you expected, what you actually saw (sanitize everything), and what you were unable to determine. A factual question is a perfectly good starting point.
 
+## Packet evidence practice
+
+**E. What supports a claim of cleartext exposure?** A ticket cites one **synthetic** Hunt connection record from a workstation to a switch:
+
+```text
+network.transport: tcp
+destination.port: 23
+```
+
+Before opening the capture, write what you would expect to see if the login input were readable on the wire. What can you put in the ticket now? What would you need to see to strengthen the claim?
+
+Use the [Portland Desk Episode 07 workbench](https://cwarloe.github.io/learning-narrative-kit/portland-desk/#/workbench/07-the-port-that-is-open) to check your prediction with the provided capture in Wireshark. If you have access to an authorized Security Onion Import lab, follow the workbench’s Hunt steps and compare the indexed event with the packets. Cite a timestamp or frame and leave credential values out of your note. The workbench records the current import-verification status.
+
 ## Start a personal mentor conversation
 
-Copy this prompt into an existing AI assistant and tell it A, B, C or D; include the selected example or your sanitized observation.
+Copy this prompt into an existing AI assistant and tell it which exercise you chose; include the selected example or your sanitized observation.
 
 ```text
 Act as my Analyst Technical Fluency mentor. I work with post-ingest
@@ -52,6 +65,8 @@ A: A missing-field bucket explains the difference in the grouping display, not n
 B: Cached resolution is plausible given the time and TTL, but direct IP access, another resolution path, an earlier cache entry, multiple names for one address and incomplete visibility are possible. TTL is not proof the app used that answer. Correlate endpoint resolver/application evidence, TLS SNI if present and relevant timing; a shared IP is not identity proof. See ATF DNS-01, DNS-02, DNS-03 and TLS-01.
 
 C: The flow records originator/responder bytes, not application file size or successful receipt. The process name alone is not process-to-flow attribution, signature proof or authorization. Look for socket/process evidence with host identity, time and process lifetime (PID reuse); assess endpoint provenance. See ATF WIN-01, WIN-06, WIN-07, ZEEK-03. Do not invent missing endpoint fields.
+
+E: The displayed fields identify TCP and the destination port in the indexed record. To support a claim of cleartext login exposure, match the connection to its packets, identify which side prompted for login input, and check what the client sent. Readable client input can cross the wire even when the server never echoes it. Report the supporting frames and the exposure without copying the values.
 
 A changed result is only a contrast, not proof the learner has transferred knowledge. Ask for an explanation on a different task later. Use the [investigation mentor](../lessons/mentor.md) for whole investigations.
 
