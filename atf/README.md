@@ -9,6 +9,9 @@ Source: index.html embeds knowledge-map.json and atlas-labs.json for offline use
 
 Next: prioritize indexed Zeek conn/dns/ssl/http and Suricata alerts; validate field mappings for the deployed Security Onion release and build more cross-document pivot exercises. Keep the technical mechanism only as deep as needed to interpret evidence. NADF lessons retain ownership of analytical judgment.
 
+
+[Try the CNAME transaction pilot](dns-cname.md): one worked explanation, a constructed-response prediction, and an independent Hunt/Wireshark task using the existing DNS capture. Optional DNS-01/02/03 gap repair.
+
 ## Personal gap repair — no lab needed
 
 [Open the 10–15 minute ATF mentor pilot](gap-repair.md). Bring a sanitized question from your own SOC work or use a short indexed-evidence comparison. Repair one specific knowledge or reasoning gap, try a contrasting example, and retain your own note. This is not an alternative full investigation environment or a prerequisite.
