@@ -1,0 +1,6 @@
+site_name: Network Analyst Pilot
+nav:
+  - Network Analysis:
+      - Reading a DNS exchange:
+          - Worked example: dns-example.md
+          - Knowledge check: dns-check.md

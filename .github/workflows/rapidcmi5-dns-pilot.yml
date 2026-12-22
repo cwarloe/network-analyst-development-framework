@@ -1,0 +1,66 @@
+name: RapidCMI5 DNS deployment pilot
+
+on:
+  push:
+    branches:
+      - 'pilot/rapidcmi5-dns-build-20261222'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build using By Light's pinned builder
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/rapidcmi5-output"
+          docker run --rm --platform linux/amd64 \
+            --mount "type=bind,source=$GITHUB_WORKSPACE/pilots/rapidcmi5-dns/course,target=/workspace/course,readonly" \
+            --mount "type=bind,source=$RUNNER_TEMP/rapidcmi5-output,target=/output" \
+            ghcr.io/bylightsdc/cmi5-builder:v0.28.0 \
+            build /workspace/course /output/player --convert \
+            --course-meta /workspace/course/course_meta.yaml --zip /output/dns-pilot.zip
+          mkdir -p build-output
+          cp "$RUNNER_TEMP/rapidcmi5-output/dns-pilot.zip" build-output/
+      - name: Validate package
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import zipfile, hashlib, xml.etree.ElementTree as ET
+          p=Path('build-output/dns-pilot.zip')
+          with zipfile.ZipFile(p) as z:
+              assert z.testzip() is None
+              names=z.namelist()
+              assert 'cmi5.xml' in names, 'Missing root cmi5.xml'
+              assert any(x.startswith('compiled_course/') for x in names)
+              root=ET.fromstring(z.read('cmi5.xml'))
+              bytag=lambda name: [e for e in root.iter() if e.tag.rsplit('}',1)[-1]==name]
+              courses=bytag('course')
+              aus=bytag('au')
+              assert len(courses)==1 and len(aus)==1
+              assert courses[0].get('id')=='https://example.org/courses/network-analyst-dns-pilot', courses[0].attrib
+              print('Course:', courses[0].attrib)
+              print('AU:', aus[0].attrib)
+              print('Manifest:', z.read('cmi5.xml').decode())
+              print('ZIP entries:', len(names))
+              content=b'\n'.join(z.read(x) for x in names if x.startswith('compiled_course/') and not x.endswith('/'))
+              assert b'NXDOMAIN' in content
+              assert b'interpret-nxdomain' in content
+          print('SHA256:', hashlib.sha256(p.read_bytes()).hexdigest())
+          print('Size:',p.stat().st_size)
+          PY
+      - name: Upload Moodle ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: dns-pilot-moodle
+          path: build-output/dns-pilot.zip
+          if-no-files-found: error
+          retention-days: 7
