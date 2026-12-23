@@ -42,6 +42,8 @@ The desired cadence is a short explanation only when necessary, then a real tool
 
 **Delivery lanes:** generic nonclient courseware uses approved existing Contabo or other isolated VMs (the original Security Onion setup is documented; current availability must be checked). Restricted client/mission content stays within the client's approved authoring and execution boundary, including LLM, build runner, media, data, lab and repository. Use the [portable authoring prompt](MISSION-AUTHORING-PROMPT.md) to start that work internally. Keep all sensitive context out of public NADF and generic VMs. No new VM purchases or changes to existing security configuration without approval.
 
+A supplementary [VM connectivity pilot](lessons/vm-connectivity-pilot.md) offers a read-only, two-console task for testing the delivery and evidence workflow before connecting the DNS lessons to a real lab. Native scenario delivery and autograder checks are described in [AGENTS.md](AGENTS.md#rangeos-scenario-delivery-native-rapidcmi5). Neither the pilot nor an automated completion is a validated learner trial.
+
 ## Entry assumptions
 
 The **primary learner** has several years of general IT experience and broad but uneven networking or cybersecurity knowledge acquired through certification study, self-study, workplace exposure, or some combination. This is their first dedicated network-analysis role. No prior network-analysis experience or familiarity with Wireshark, `tshark`, Zeek, Security Onion, Hunt, or Kibana is assumed.
