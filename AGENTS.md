@@ -38,6 +38,8 @@ By Light's [v0.28.0 OpenAPI specification](https://github.com/ByLightSDC/rapidcm
 
 The OpenAPI schema alone does not establish the telemetry script language, output/event schema or grader runtime ABI. Obtain supported local examples or documentation before implementing a grader. An authoring Markdown scenario directive references an existing scenario; it is not a VM/telemetry provisioning script. Use supported builder configuration and explicit AU-to-scenario registration as needed. Follow the same evidence, assessment and isolation checks as the connected editor workflow. Keep reusable generic code free of tenant data, and do not silently change an existing deployment.
 
+Run `python3 tools/rangeos-inventory.py` inside the authorized environment once approved local authentication has supplied `RANGEOS_API_BASE` and `RANGEOS_ACCESS_TOKEN` in the process environment. The tool performs only paginated GET requests and defaults to aggregate counts; `--local-details` shows scenario names and linked grader IDs for authorized local use only. Keep even aggregate inventory inside the client boundary unless cleared for disclosure. Inferred relationships are not proof of deployed graders. Run `python3 tools/test_rangeos_inventory.py` for offline fixtures.
+
 ## The rule that matters most
 
 **This project has been damaged by over-process.** It once had a governance guide, three named roles, an ADR workflow, decision registers, design-studio handoffs, and a peer-review gate — for a repository maintained by one person. It accumulated 5,000 lines of documentation around 275 lines of training material.
