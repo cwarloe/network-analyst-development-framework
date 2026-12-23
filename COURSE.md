@@ -8,6 +8,40 @@ The course develops an analyst who can look at network activity, explain what is
 
 Design references: [architecture](docs/architecture.md), [capability model](docs/capability-model.md), [evidence model](docs/evidence-model.md).
 
+## VM-first delivery and outcome alignment
+
+This is a proposed delivery design for the existing course and its DNS cmi5 pilot, not a replacement course, tested task standard or new proficiency scale. Start with the operational outcome and work product, then work backwards to the moments when support is needed. The [capability model](docs/capability-model.md) and [evidence model](docs/evidence-model.md) remain the design references.
+
+**Terminal outcome:** Given an unfamiliar bounded operational question, authorized lab VMs and telemetry, appropriate role access, and the evidence available at the time, investigate network behavior and communicate a defensible, actionable, revisable assessment to the relevant decision owner. Produce a traceable evidence annex, describe expected and observed behavior, distinguish observations from inference, consider credible alternatives, state evidence gaps and recommend a proportionate next action. Preserve the first and revised work after feedback. Mission-specific outcomes and acceptable work characteristics require local SME confirmation.
+
+| Enabling objective | Learner performance in a real environment | Observable evidence | Point-of-need support |
+|---|---|---|---|
+| Explain communication purpose and expected behavior (OC-1–4) | Observe a normal exchange in an authorized lab; model the systems and protocol relationship | Annotated causal diagram, prediction and packet/log evidence | Short mechanism explainer before interpreting an unfamiliar exchange |
+| Locate and qualify evidence (OE-1–5) | Sign into the assigned analyzer VM, set an import/time scope, inspect relevant events, pivot to packets as necessary | Exact queries, scope, recorded sources/fields and limitations | First-use tool walkthrough; optional field primer when stuck |
+| Investigate alternative explanations (IR-1–6) | Compare expected behavior with a controlled failure or unusual pattern; test a discriminating prediction | Initial hypotheses, checks and revised explanation | Worked reasoning model followed by faded guidance, not a universal checklist |
+| Make a proportionate judgment (JU-1–4) | Evaluate evidence and decide whether to gather more, defer or hand off | Bounded conclusion, confidence basis, next evidence or stopping point | Contrast cases and mentor feedback after a first attempt |
+| Communicate and revise (CT-1–4, LR-1–4) | Deliver a technical handoff, receive feedback, revisit on a different case or later evidence | Original and revised artifact, evidence references, assistance and transfer record | Just-in-time handoff reference; feedback after submission; delayed related case |
+
+### DNS pilot: objectives before content
+
+Treat the current D1/D2/D3 cmi5 packages as delivery prototypes; a Moodle launch or score is not a learner trial or capability measurement. The following is the target real-tool sequence, to be validated in an authorized lab.
+
+| Slice | Objective | VM work and resulting evidence |
+|---|---|---|
+| D1.1 | Explain the difference between name resolution and reaching a service | Observe a controlled normal lookup on a learner workstation and inspect its evidence in Wireshark; predict the separate connection evidence, without claiming it happened |
+| D1.2 | Pair the DNS request and reply and calculate elapsed time | Use Wireshark or authorized packet tool to locate matching frames, record tuple, question, ID, timestamps and result |
+| D1.3 | Trace aliases and candidate addresses | Inspect actual answer records in packets; explain what a DNS answer can and cannot establish about subsequent traffic |
+| D2.1 | Distinguish legitimate answer variation from an unsupported assumption of cache behavior | Compare repeated observed replies, TTLs and returned addresses; specify what resolver evidence would discriminate caching explanations |
+| D2.2 | Independently scope and pivot indexed DNS evidence | Launch the assigned Security Onion VM, use Hunt to find a known import, group, expand and correlate a different event; record actual field names and UID where available |
+| D2.3 | Differentiate DNS failure patterns | Inspect matched responses or absence in authorized traces; compare NXDOMAIN, NOERROR with no relevant data, SERVFAIL and no observed reply; propose the next check |
+| D3.1 | Test a troubleshooting hypothesis | Investigate controlled evidence in Hunt, request new evidence, revise the claim and hand off |
+| D3.2 | Evaluate an unusual DNS pattern in context | Establish what the available baseline shows, quantify the pattern, compare plausible benign/concerning explanations and choose a proportionate evidence request |
+| D3.3 | Independently deliver a reproducible DNS incident assessment | Launch the approved lab with an unfamiliar case, scope and analyze actual records, cite decisive evidence, submit a bounded handoff and revise after review |
+
+The desired cadence is a short explanation only when necessary, then a real tool task: complete worked demonstration, guided completion, independent transfer. Optional ATF help targets specific gaps rather than gating the whole course. Match a narrative-linked worked example to the story and reserve a different case for transfer. Static tables and simulated traces may support practice but are not evidence of live tool use. The exact learner VM launch links, scenario IDs, permissions, data, fields and reset path are environment-specific; verify them before release.
+
+**Delivery lanes:** generic nonclient courseware uses approved existing Contabo or other isolated VMs (the original Security Onion setup is documented; current availability must be checked). Restricted client/mission content stays within the client's approved authoring and execution boundary, including LLM, build runner, media, data, lab and repository. Use the [portable authoring prompt](MISSION-AUTHORING-PROMPT.md) to start that work internally. Keep all sensitive context out of public NADF and generic VMs. No new VM purchases or changes to existing security configuration without approval.
+
 ## Entry assumptions
 
 The **primary learner** has several years of general IT experience and broad but uneven networking or cybersecurity knowledge acquired through certification study, self-study, workplace exposure, or some combination. This is their first dedicated network-analysis role. No prior network-analysis experience or familiarity with Wireshark, `tshark`, Zeek, Security Onion, Hunt, or Kibana is assumed.
