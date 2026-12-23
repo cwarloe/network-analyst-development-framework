@@ -24,6 +24,20 @@ For an approved individual training scenario, author one Scenario activity per A
 
 RapidCMI5 v0.28.0's individual/class scenario player submits completion when a successfully retrieved autograder list is empty, or when all configured tasks have reported success. Scenario completion may therefore occur before any learner action; launch/grade is infrastructure evidence only. Verify the local player's version, actual task list, unsuccessful and successful attempts, reported progress and Moodle records. Use a separate constructed work product with feedback/revision; a machine-state check cannot establish analytical reasoning. Do not invent autograder tasks or assume authoring a quiz creates a backend grader. Use supported authorized deployment paths only.
 
+### API-first RangeOS authoring
+
+Prefer the official, locally approved RangeOS API and RapidCMI5 builder over manual GUI assembly for repeatable course production. Use a local API base URL and approved Keycloak/service authentication; do not capture, export or hard-code tokens, use a browser session's credentials outside its approved scope, bypass TLS validation, or send private inventory to external LLMs. Begin with permissioned read-only listing of scenarios, packages, telemetry agents and autograders; report 401/403 rather than escalating. Confirm the installed API version and exact deployment/attachment contract locally before writes. No modification of shared scenarios; build in an explicitly authorized test copy and preserve existing mappings.
+
+By Light's [v0.28.0 OpenAPI specification](https://github.com/ByLightSDC/rapidcmi5/blob/v0.28.0/libs/frontend/clients/devops-api/src/lib/swagger.json) documents relative routes:
+
+- `GET/POST /v1/content/range/telemetry-agents`: list/create telemetry agents. Creation requires name, interval, script, targetRangeVm. The target VM reference is environment-specific.
+- `GET/POST /v1/content/range/auto-graders`: list/create graders. Creation requires name, script, telemetryAgent.
+- `POST /v1/content/range/auto-graders/{uuid}/evaluate`: evaluate supplied sample data against the grader; requires AutoGrader:update. Validate negative and positive cases first.
+- `GET/POST /v1/content/range/packages` and `GET/POST /v1/content/range/scenarios`: inventory/create package and scenario resources. The schema indicates scenario package and package telemetry-agent relationships; verify the supported association procedure in the installed API rather than assuming arbitrary writes.
+- `GET /v1/manage/range/{rangeId}/scenarios/{scenarioId}/auto-graders`: verify deployed graders.
+
+The OpenAPI schema alone does not establish the telemetry script language, output/event schema or grader runtime ABI. Obtain supported local examples or documentation before implementing a grader. An authoring Markdown scenario directive references an existing scenario; it is not a VM/telemetry provisioning script. Use supported builder configuration and explicit AU-to-scenario registration as needed. Follow the same evidence, assessment and isolation checks as the connected editor workflow. Keep reusable generic code free of tenant data, and do not silently change an existing deployment.
+
 ## The rule that matters most
 
 **This project has been damaged by over-process.** It once had a governance guide, three named roles, an ADR workflow, decision registers, design-studio handoffs, and a peer-review gate — for a repository maintained by one person. It accumulated 5,000 lines of documentation around 275 lines of training material.
