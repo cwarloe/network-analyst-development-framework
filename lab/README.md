@@ -349,3 +349,18 @@ The gate has already earned itself three times. It caught a `403` response adver
 ## Indexed investigations
 
 Use the [import guide](../lessons/security-onion-groupby-primer.md) in your Security Onion Console. Start with [First Hunt](../lessons/dns-first-hunt.md), then import [Investigation 06](../lessons/06-application-investigation.md) and [Investigation 07](../lessons/07-outbound-investigation.md) as separate cases. Each case includes its original capture window and a reviewer companion. The companions record packet observations and identify the searches and indexed results still to verify on 3.4.0. The capture validation gate above tests packet dissection and native Zeek output.
+
+## Build the portable DNS cmi5 course
+
+The [DNS course workflow](../.github/workflows/rapidcmi5-dns-course.yml) builds the nine native-tool DNS lessons into one cmi5 ZIP (`nadf-dns-native-course-cmi5.zip`) using the official pinned RapidCMI5 v0.28.0 player and builder. It has three blocks, nine AUs, and the two pinned NADF packet captures. The Wireshark DNS sample used for D2.2 is still assigned separately. Lab fixtures and reviewer answers stay outside the learner package. No RangeOS credentials, scenario overrides, or VM provisioning are required to build it.
+
+For a local source-only build, run from the repository root:
+
+```bash
+python3 lab/build-dns-course.py build --out build/dns-course
+python3 -m unittest discover -s lab -p test_dns_course.py -v
+```
+
+Use [By Light's documented builder](https://github.com/ByLightSDC/rapidcmi5/blob/v0.28.0/apps/cmi5-builder/docs/docker.md) with that source folder, `--convert`, and `--course-meta` pointing to its `course_meta.yaml`. The GitHub workflow instead builds the same official release from source and checks the actual ZIP for its course ID, nine unique AUs with launch paths, expected learner content, and byte-identical PCAPs. It publishes the validated ZIP as a workflow artifact; download and extract the outer GitHub artifact archive, then upload the inner intact cmi5 ZIP to a test Moodle cmi5 activity. This package has its own course ID, distinct from the earlier single-lesson D2.3 pilot.
+
+The LMS records player completion, not the quality of the real-tool task. Use a separate approved submission method and reviewer feedback. Before assigning each AU, verify the actual learner VM, assigned fixture or capture, Wireshark, and/or Security Onion import scope as described in the corresponding lesson and reviewer guide. The included capture links supplement, not replace, staging the files on the learner VM; verify the player can open/download them when testing Moodle. This is a portable instructional package, not a scenario deployment or a validated learner trial.
