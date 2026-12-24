@@ -18,6 +18,8 @@ For independent troubleshooting, [Where did the request fail? (D3.1)](lessons/dn
 
 [Same count, different behavior (D3.2)](lessons/dns-timing-patterns.md) uses Wireshark to capture and analyze two [live-generated DNS traffic windows](lab/README.md#run-the-dns-timing-pattern-lab) and distinguish observed timing from claims about intent.
 
+[D3.3 — DNS investigation: is the pattern enough?](lessons/dns-independent-investigation.md) is the DNS capstone, using actual Security Onion Hunt and Wireshark on an existing approved lab capture. The local native-tool preflight is required before assigning it.
+
 NADF supplies the investigation packages. [Working an import](lessons/security-onion-groupby-primer.md) covers Grid, import scope, grouping, individual events and packet pivots.
 
 ## Learn with an AI tutor
