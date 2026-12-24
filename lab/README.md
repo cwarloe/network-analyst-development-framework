@@ -32,6 +32,10 @@ ANSIBLE_ROLES_PATH=lab/ansible/roles ansible-playbook -i <approved inventory> la
 
 Set `nadf_dns_seed_owner` to the learner account if the provisioning identity is not the learner. To package it as a RangeOS Ansible role archive, copy `assets/pcaps/03-dns.pcap` into the role's `files/` directory; the role's default source points there and the digest check rejects anything else. `meta/argument_specs.yml` lists the variables for the archive's variable schema. [`test_ansible_dns_seed.py`](test_ansible_dns_seed.py) applies it twice on localhost, checks the second run changes nothing, checks verify-only writes nothing, and checks it refuses to replace a different file; it is skipped where Ansible is not installed. Whether the RangeOS provisioning service runs it, in what order and as which user is still to be verified on a test range.
 
+### Import files for a RangeOS range
+
+[`rangeos/build-dns-seed.py`](rangeos/build-dns-seed.py) builds everything a range needs for this step: the role as an upload archive with the capture inside, its variable schema, a playbook body with two placeholders, and a cloud-init alternative that writes the capture at first boot. [`rangeos/IMPORT-STEPS.md`](rangeos/IMPORT-STEPS.md) walks through importing either one, verifying as the learner, then snapshot, restore and export to a reusable image. The routes come from the published v0.28.0 API and have not been run against a range yet.
+
 ## Run the controlled DNS failure lab
 
 For [D2.3 — DNS failure patterns](../lessons/dns-failure-lab.md), use an approved disposable analyst VM with Python 3 and an actual DNS client: `dig` on Linux or `nslookup` on Windows. The [fixture](dns-failure-lab.py) is intentionally small: it answers real UDP DNS questions for controlled names under `training.test.`, including deliberate negative, failure and no-reply conditions. It is not a full resolver, cannot forward queries, and listens only on IPv4 loopback on an unprivileged port. No package install, service registration, DNS setting change or internet traffic is needed. Use the same VM for the server and client.
