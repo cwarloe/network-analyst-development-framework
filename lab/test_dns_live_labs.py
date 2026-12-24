@@ -137,11 +137,14 @@ class LiveLabs(unittest.TestCase):
             for window in ("reference", "comparison"):
                 old = log.read_text().splitlines()
                 with tempfile.TemporaryDirectory() as cwd:
-                    p = subprocess.run(command("dns-pattern-lab.py", "emit", "--window", window,
-                                               "--port", port), cwd=cwd, capture_output=True,
+                    # The learner gets the bounded launcher alone, not the server code.
+                    launcher = Path(cwd) / "dns-pattern-lab.py"
+                    shutil.copyfile(HERE / launcher.name, launcher)
+                    p = subprocess.run([sys.executable, str(launcher), "emit", "--window", window,
+                                        "--port", str(port)], cwd=cwd, capture_output=True,
                                        text=True, timeout=18)
                     self.assertEqual(p.returncode, 0, p.stderr)
-                    self.assertEqual(list(Path(cwd).iterdir()), [])
+                    self.assertEqual(list(Path(cwd).iterdir()), [launcher])
                 new = log.read_text().splitlines()[len(old):]
                 observations = defaultdict(list)
                 for line in new:

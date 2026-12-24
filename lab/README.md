@@ -98,7 +98,7 @@ The same `--tags verify`, `clear-logs` and `remove` apply. After a restart the s
 
 ## Run the DNS timing pattern lab
 
-For [D3.2 — Same count, different behavior](../lessons/dns-timing-patterns.md), stage [dns-pattern-lab.py](dns-pattern-lab.py) and [dns-failure-lab.py](dns-failure-lab.py) together on the approved disposable analyst VM. Require Wireshark with learner-context loopback capture access and a writable work folder; Python is only the bounded traffic emitter. Reuse the D2.3 DNS fixture on IPv4 loopback, UDP 1053. It answers ordinary A queries for three reserved lab names. Do not configure guest DNS or contact production services.
+For [D3.2 — Same count, different behavior](../lessons/dns-timing-patterns.md), stage [dns-failure-lab.py](dns-failure-lab.py) privately on the approved disposable analyst VM and provide only the standalone [dns-pattern-lab.py](dns-pattern-lab.py) to the learner. The emitter now needs only the local service, not its instructor-owned source. Require Wireshark with learner-context loopback capture access and a writable work folder; Python is only the bounded traffic emitter. Reuse the D2.3 DNS fixture on IPv4 loopback, UDP 1053. It answers ordinary A queries for three reserved lab names. Do not configure guest DNS or contact production services.
 
 In the instructor/provisioning terminal, start the D2.3 fixture and verify the controls before the learner starts capturing:
 
@@ -485,3 +485,12 @@ python3 -m unittest discover -s lab -p 'test_*course.py' -v
 ```
 
 Build the resulting source using the [By Light builder documentation](https://github.com/ByLightSDC/rapidcmi5/blob/v0.28.0/apps/cmi5-builder/docs/docker.md), with `--convert` and `--course-meta` referencing its course_meta.yaml. Run `python3 lab/build-transport-course.py validate path/to/package.zip` to check the actual ZIP's ID, AUs, titles, unique launch paths, three pinned capture hashes and required learner content. Packaging does not prove Moodle import, player rendering, learner tool access or indexed data; the actual test course and lab preflight remain required.
+
+
+## Portable instructor kit
+
+The [instructor kit workflow](../.github/workflows/native-instructor-kit.yml) creates **nadf-native-instructor-kit.zip**, containing 13 canonical lessons, 11 separate reviewer guides, five pinned captures, six provisioning/fixture scripts, three native fixture test files and tool primers. Download the artifact and extract the inner ZIP privately. Start with [the instructor guide](instructor-kit.md). It identifies each AU's required workstation, capture or indexed import, live fixture commands and feedback boundary. Verify the manifest before staging files. The archive contains solutions: do not give it to learners or upload it as a Moodle activity. D2.2's externally sourced sample is separate.
+
+To build from a clean repository checkout, run `python3 lab/build-instructor-kit.py --revision "$(git rev-parse HEAD)" --out build-output/nadf-native-instructor-kit.zip`. The build refuses changed capture digests or an existing output file. The archive test checks deterministic output, exact contents, hashes, source byte fidelity and rejection of a modified capture. Its CI extracts the bundle and runs the actual fixture regression tests from that directory; no external traffic, range deployment or Security Onion indexing is performed.
+
+The [four-AU transport package build](https://github.com/cwarloe/network-analyst-development-framework/actions/runs/51550845964) passed official RapidCMI5 compilation and validated 25 slides, two blocks, all AU launch paths and three pinned captures. The [learner ZIP artifact](https://github.com/cwarloe/network-analyst-development-framework/actions/runs/51550845964/artifacts/17753424714) is separate from the instructor kit. The earlier [nine-AU DNS build](https://github.com/cwarloe/network-analyst-development-framework/actions/runs/51521389242) also passed; the subsequent build encountered a dependency-cache EEXIST error before compilation, so both workflows now use per-job npm caches.

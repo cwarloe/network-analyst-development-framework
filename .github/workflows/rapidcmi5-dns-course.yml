@@ -43,7 +43,9 @@ jobs:
           NX_DAEMON: 'false'
         run: |
           set -euo pipefail
-          npm ci
+          # Isolate dependency cache from other workflows on the runner.
+          export npm_config_cache="$(mktemp -d "$RUNNER_TEMP/rapidcmi5-npm.XXXXXX")"
+          npm ci --no-audit --no-fund
           npm version 0.28.0 --no-git-tag-version --allow-same-version
           npm run cmi5-player
           npm run cmi5-builder:build

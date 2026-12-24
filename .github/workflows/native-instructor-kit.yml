@@ -1,0 +1,41 @@
+name: Native-tool instructor kit
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'lab/*.py'
+      - lab/instructor-kit.md
+      - 'lessons/*.md'
+      - 'assets/pcaps/*.pcap'
+      - LICENSE
+      - .github/workflows/native-instructor-kit.yml
+
+permissions:
+  contents: read
+
+jobs:
+  kit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test archive and build
+        run: |
+          python3 -m unittest discover -s lab -p test_instructor_kit.py -v
+          python3 lab/build-instructor-kit.py --revision "$GITHUB_SHA" --out build-output/nadf-native-instructor-kit.zip
+      - name: Test extracted instructor kit
+        run: |
+          mkdir "$RUNNER_TEMP/instructor-kit"
+          unzip -q build-output/nadf-native-instructor-kit.zip -d "$RUNNER_TEMP/instructor-kit"
+          cd "$RUNNER_TEMP/instructor-kit"
+          sha256sum -c SHA256SUMS
+          python3 -m unittest discover -s lab -p 'test_*.py' -v
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nadf-native-instructor-kit
+          path: build-output/nadf-native-instructor-kit.zip
+          if-no-files-found: error
