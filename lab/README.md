@@ -21,6 +21,26 @@ On Windows with Python Launcher, replace `python3` with `py -3`. If Python is no
 
 Sign in as the learner, check that Wireshark can open `DNS-Lab/03-dns.pcap`, apply the DNS display filter, and confirm the expected question/answer evidence from [lesson 03](../lessons/03-names-and-expectations.md). This is a packet-analysis workstation pilot, not a Security Onion indexed investigation. Before accepting a snapshot or exported image, repeat the readiness check after restoration or on a new deployed instance, confirm intended permissions and isolation, and keep learner-specific work outside the reusable image. Provision unique per-learner data after deployment where required; verify access before releasing the lab. Only use authorized disposable test VMs; do not change shared images, credentials or security settings. The Python file-staging checks passed locally on Linux; Windows, the analysis tool, and RangeOS snapshot/deployment are still to be tested.
 
+## Run the controlled DNS failure lab
+
+For [D2.3 — DNS failure patterns](../lessons/dns-failure-lab.md), use an approved disposable analyst VM with Python 3 and an actual DNS client: `dig` on Linux or `nslookup` on Windows. The [fixture](dns-failure-lab.py) is intentionally small: it answers real UDP DNS questions for controlled names under `training.test.`, including deliberate negative, failure and no-reply conditions. It is not a full resolver, cannot forward queries, and listens only on IPv4 loopback on an unprivileged port. No package install, service registration, DNS setting change or internet traffic is needed. Use the same VM for the server and client.
+
+Stage the single Python file in an instructor/provisioning-owned location using an approved file delivery channel. Start in an instructor terminal (or supported local provisioning runner) that stays alive while the learner works:
+
+```bash
+python3 dns-failure-lab.py serve
+```
+
+Run a separate readiness check:
+
+```bash
+python3 dns-failure-lab.py verify
+```
+
+On Windows use `py -3` in place of `python3` when that launcher is available. Both use UDP port 1053; if it is already occupied, do not stop an unrelated service. Choose another approved high port using `--port` on both commands and give the learner that port. Serve fails if the normal port is already bound. Verify sends only small loopback test requests, fails when expected outcomes are missing and is not a learner assessment. Stop the serving terminal with Ctrl+C after the exercise. A running VM is not sufficient; check the learner's actual DNS client using the positive control before release. Run the server in a controlled per-instance process after deployment, not as part of a snapshot of a live running process. Restart from the same versioned source to reset. Store work separately; keep the server/source and logs out of the initial learner view.
+
+Eight cases were verified locally through actual UDP request/reply traffic; duplicate bind, stopped-service detection and a separately constructed wire query were also checked. Native DNS clients, Wireshark, Windows execution and live RangeOS/Contabo provisioning still need the learner-context test. [Reviewer guide](../lessons/dns-failure-lab-reviewer.md) contains the expected fixture responses and feedback prompt; do not include it in initial learner materials.
+
 ## Why not just download a public dataset
 
 [R004](../docs/research/R004-pcap-and-telemetry-sourcing.md) worked out which public corpora can lawfully be republished under this repository's license. The answer is: some of them, with citations. That research stands and those sources are still the right choice for lesson 07, where realistic attack traffic matters more than control.

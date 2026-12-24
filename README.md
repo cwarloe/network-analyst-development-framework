@@ -12,6 +12,8 @@ Use a real Security Onion installation for hands-on indexed investigations. An a
 
 For packet-tool practice before indexed investigations, [When DNS answers change (D2.1)](lessons/dns-answer-variation.md) uses the staged DNS capture, with worked, guided and independent practice and a separate [instructor guide](lessons/dns-answer-variation-reviewer.md).
 
+For live DNS protocol practice, [What actually failed? (D2.3)](lessons/dns-failure-lab.md) uses a [loopback fault fixture](lab/README.md#run-the-controlled-dns-failure-lab) with real DNS queries, controlled failures and a separate instructor debrief.
+
 NADF supplies the investigation packages. [Working an import](lessons/security-onion-groupby-primer.md) covers Grid, import scope, grouping, individual events and packet pivots.
 
 ## Learn with an AI tutor
