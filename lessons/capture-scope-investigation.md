@@ -47,11 +47,12 @@ Open the narrow capture in Wireshark. Use Analyze → Decode As to set UDP 1053 
 
 Repeat the capture procedure in a new folder using `orders.training.test` in both commands. In the broad recording, apply the display filter `udp.port == 1053`. Write an initial observation. Clear the filter and locate the TCP request and HTTP response. Compare the result with the narrow recording. Did the acquisition or the display filter cause the missing HTTP evidence in each view?
 
-If working with a native CLI analyst workstation, the corresponding read-only analysis commands are:
+If working with a native CLI analyst workstation, the corresponding read-only analysis commands are below. The capture is created during your lab, not shipped in the repository. The separate native capture regression verifies these protocol observations on fresh captures.
 
 ```bash
-tshark -n -r broad.pcap -d udp.port==1053,dns -d tcp.port==18080,http -Y 'dns'
-tshark -n -r broad.pcap -d udp.port==1053,dns -d tcp.port==18080,http -Y 'http.request || http.response'
+capture=./broad.pcap
+tshark -n -r "$capture" -d udp.port==1053,dns -d tcp.port==18080,http -Y 'dns'
+tshark -n -r "$capture" -d udp.port==1053,dns -d tcp.port==18080,http -Y 'http.request || http.response'
 ```
 
 Record the HTTP response and explain what it does and does not establish. If the client output and packet evidence disagree, investigate the capture scope and timing first; do not invent a cause.
