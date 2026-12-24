@@ -1,0 +1,31 @@
+name: DNS live native tool regression
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'lab/dns-*-lab.py'
+      - lab/test_dns_live_labs.py
+      - lab/check-dns-native-tools.py
+      - .github/workflows/dns-live-tools.yml
+
+permissions:
+  contents: read
+
+jobs:
+  native-tools:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install native tools on disposable runner
+        run: |
+          sudo apt-get update -qq
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends tshark tcpdump bind9-dnsutils
+      - name: Verify lab protocols over actual sockets
+        run: python3 -m unittest discover -s lab -p test_dns_live_labs.py -v
+      - name: Capture and dissect actual lab traffic
+        run: python3 lab/check-dns-native-tools.py
