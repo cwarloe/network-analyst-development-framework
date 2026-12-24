@@ -12,6 +12,9 @@ on:
       - lab/test_dns_live_labs.py
       - lab/test_layered_service_lab.py
       - lab/check-layered-native-tools.py
+      - lab/http-timing-lab.py
+      - lab/test_http_timing_lab.py
+      - lab/check-http-timing-native.py
       - .github/workflows/layered-live-tools.yml
 
 permissions:
@@ -33,3 +36,8 @@ jobs:
         run: python3 -m unittest discover -s lab -p test_layered_service_lab.py -v
       - name: Capture native CLI checks and dissect with tshark
         run: python3 lab/check-layered-native-tools.py
+      - name: Verify real HTTP timing intervals
+        run: python3 -m unittest discover -s lab -p test_http_timing_lab.py -v
+      - name: Capture and dissect the HTTP timing cases
+        run: python3 lab/check-http-timing-native.py
+

@@ -51,6 +51,7 @@ registration or administrator access are required for the Python fixtures.
 | T1.2 TLS visibility | C: TLS fixture, curl, Wireshark; 04-tls.pcap | tls-live-visibility-reviewer.md |
 | T2.1 Layered investigation | D: Layered fixture, dig, curl, Wireshark | layered-service-investigation-reviewer.md |
 | T2.2 Shared gateway | shared-gateway.pcap, authorized indexed import and Wireshark | shared-gateway-investigation-reviewer.md |
+| Supplemental HTTP response timing (not a cmi5 AU) | E: HTTP timing fixture, curl, Wireshark | http-response-timing-reviewer.md |
 
 For D2.2, obtain the [Wireshark DNS sample](https://wiki.wireshark.org/uploads/__moin_import__/attachments/SampleCaptures/dns.cap)
 through the approved source process; it is deliberately not redistributed
@@ -122,6 +123,19 @@ Use only the supplied public certificate with the scoped CLI trust option
 in the lesson; never bypass verification or modify system trust. Use a fresh
 certificate path on subsequent launches and preserve learner evidence.
 
+**E — HTTP response timing (supplemental), TCP 18081**
+
+```bash
+python3 lab/http-timing-lab.py serve
+# Separate terminal:
+python3 lab/http-timing-lab.py verify
+```
+
+Share only the [learner lesson](../lessons/http-response-timing.md), not the
+fixture source or private readiness output. Preflight capture access and
+the healthy control. The fixture delays application writes; it does not
+implement packet loss or induced path latency.
+
 ## Release and review
 
 - Check the native commands and required packet/event views in the actual
@@ -134,3 +148,4 @@ certificate path on subsequent launches and preserve learner evidence.
   If the required fresh evidence or indexed lab is unavailable, record the
   blocker rather than substitute a CSV or simulated console.
 - cmi5 completion is navigation/completion evidence, not an analytical grade.
+

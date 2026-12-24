@@ -32,6 +32,8 @@ Apply those skills to [Four layers, one service report](lessons/layered-service-
 
 Investigate [One address, several services](lessons/shared-gateway-investigation.md) in Hunt and Wireshark: distinguish DNS answers, same-flow UID correlation, shared-address HTTP/TLS evidence and unobserved application outcomes. The new [capture](assets/pcaps/shared-gateway.pcap) passed native packet/Zeek validation; preflight the local Security Onion import before use.
 
+For supplemental live timing practice, [The request worked; why did it take so long?](lessons/http-response-timing.md) compares native curl timings with Wireshark payload intervals for real HTTP responses. It is separate from the four-AU package and distinguishes a delay before first response bytes from a delay during response delivery.
+
 **Moodle delivery for transport and application analysis:** [the four-AU portable network application course](.github/workflows/rapidcmi5-transport-course.yml) compiles these four follow-on labs using the pinned official RapidCMI5 builder. See the [upload and lab staging instructions](lab/README.md#build-the-portable-network-application-cmi5-course). The LMS is the instructional guide; the native tools and separate work submissions remain the learning environment.
 
 NADF supplies the investigation packages. [Working an import](lessons/security-onion-groupby-primer.md) covers Grid, import scope, grouping, individual events and packet pivots.
@@ -107,3 +109,4 @@ The capstone also has a [fresh case for a later session](lessons/09-capstone-enc
 ## License
 
 [CC BY-NC-SA 4.0](LICENSE). Share and adapt with attribution, noncommercially, under the same terms. Commercial use requires separate permission.
+
