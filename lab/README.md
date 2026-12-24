@@ -86,6 +86,16 @@ On Windows use `py -3` if available. If either assigned port is occupied, do not
 
 The fixture was tested on Linux with actual UDP queries and actual HTTP requests, including native curl; both endpoints were rechecked after restart. Windows, native DNS tools, RangeOS/Contabo deployment and indexed Security Onion telemetry still need local verification. The next iteration can use conventional DNS and HTTP software with separately deployed client/server/sensor VMs; this single-VM pilot establishes the diagnostic task without making infrastructure availability a prerequisite for authoring.
 
+### D3.1 as code on a Linux learner VM
+
+[`ansible/roles/nadf_dns_http_lab`](ansible/roles/nadf_dns_http_lab) runs this fixture the same way the D2.3 role does: a loopback-only systemd service, `nadf-dns-http-lab`, under its own no-login account, with both scripts in an instructor-owned folder the learner cannot read and its log in a separate journal namespace. Readiness runs the fixture's own check, then the learner's own `dig` for `orders` and `curl` for the `catalog` health page. It uses the same DNS port as D2.3, so run one of the two per VM, or give one of them other ports.
+
+```bash
+ANSIBLE_ROLES_PATH=lab/ansible/roles ansible-playbook -i <approved inventory> lab/ansible/dns-http-lab.yml -e nadf_dns_http_lab_learner_user=<learner>
+```
+
+The same `--tags verify`, `clear-logs` and `remove` apply. After a restart the service can take up to about a minute to come back: the fixture deliberately refuses to reuse a busy address, and its HTTP port stays in TCP TIME_WAIT for a while after recent requests. The unit keeps retrying and the readiness check waits for it. On the disposable systemd container the learner's tools then gave orders NOERROR with HTTP 503, catalog NOERROR with HTTP 200 and reports NXDOMAIN with HTTP 200, as the reviewer guide expects. [`rangeos/build.py`](rangeos/build.py) writes its role archive and a cloud-init form, which also passed a first boot locally. Not yet run on RangeOS or Windows.
+
 ## Run the DNS timing pattern lab
 
 For [D3.2 — Same count, different behavior](../lessons/dns-timing-patterns.md), stage [dns-pattern-lab.py](dns-pattern-lab.py) and [dns-failure-lab.py](dns-failure-lab.py) together on the approved disposable analyst VM. Require Wireshark with learner-context loopback capture access and a writable work folder; Python is only the bounded traffic emitter. Reuse the D2.3 DNS fixture on IPv4 loopback, UDP 1053. It answers ordinary A queries for three reserved lab names. Do not configure guest DNS or contact production services.

@@ -52,6 +52,23 @@ LABS = {
                                     "description": "Learner account to own the files; empty keeps the provisioning identity"},
         }),
     },
+    "dns-http-lab": {
+        "role": "nadf_dns_http_lab",
+        "payload": [(ROOT / "lab" / "dns-http-lab.py", "dns-http-lab.py",
+                     "dc1fffe9b02f266e66cfb429ed64f7111a82f17c819347fa3e41d4924a3041f1"),
+                    (ROOT / "lab" / "dns-failure-lab.py", "dns-failure-lab.py",
+                     "65d954b94210ba5b4a9a55030fe0aa0341d8ee38e3fcf85840c1ae87bd95cbae")],
+        "playbook": "NADF D3.1 DNS and HTTP lab",
+        "variables": {"nadf_dns_http_lab_dns_port": 1053, "nadf_dns_http_lab_http_port": 18080,
+                      "nadf_dns_http_lab_learner_user": "REPLACE_WITH_LEARNER_ACCOUNT"},
+        "elevated": True,
+        "schema": schema([], {
+            "nadf_dns_http_lab_dns_port": {"type": "integer", "minimum": 1024, "maximum": 65535},
+            "nadf_dns_http_lab_http_port": {"type": "integer", "minimum": 1024, "maximum": 65535},
+            "nadf_dns_http_lab_learner_user": {"type": "string",
+                                               "description": "Learner account for the dig and curl checks; empty skips them"},
+        }),
+    },
     "dns-failure-lab": {
         "role": "nadf_dns_failure_lab",
         "payload": (ROOT / "lab" / "dns-failure-lab.py", "dns-failure-lab.py",
@@ -74,12 +91,21 @@ LABS = {
 }
 
 
+def payloads(lab):
+    """[(file name, bytes, digest)] for a lab, each checked against its pin."""
+    entries = LABS[lab]["payload"]
+    entries = entries if isinstance(entries, list) else [entries]
+    out = []
+    for path, name, digest in entries:
+        data = path.read_bytes()
+        if hashlib.sha256(data).hexdigest() != digest:
+            raise ValueError("payload digest mismatch: " + str(path))
+        out.append((name, data, digest))
+    return out
+
+
 def payload(lab):
-    path, _, digest = LABS[lab]["payload"]
-    data = path.read_bytes()
-    if hashlib.sha256(data).hexdigest() != digest:
-        raise ValueError("payload digest mismatch: " + str(path))
-    return data
+    return payloads(lab)[0][1]
 
 
 def tar_add(tar, name, data, mode=0o644):
@@ -91,7 +117,6 @@ def tar_add(tar, name, data, mode=0o644):
 
 def role_archive(lab):
     role = LABS[lab]["role"]
-    _, name, _ = LABS[lab]["payload"]
     raw = io.BytesIO()
     with tarfile.open(fileobj=raw, mode="w", format=tarfile.USTAR_FORMAT) as tar:
         for path in sorted(p for p in (ROLES / role).rglob("*") if p.is_file()):
@@ -99,7 +124,8 @@ def role_archive(lab):
             if rel.startswith("files/") or "__pycache__" in path.parts:
                 continue
             tar_add(tar, role + "/" + rel, path.read_bytes())
-        tar_add(tar, role + "/files/" + name, payload(lab))
+        for name, data, _ in payloads(lab):
+            tar_add(tar, role + "/files/" + name, data)
     out = io.BytesIO()
     with gzip.GzipFile(fileobj=out, mode="wb", mtime=0) as gz:
         gz.write(raw.getvalue())
@@ -145,52 +171,69 @@ def cloud_init(lab):
             "  - [sh, -c, 'cd " + directory + " && sha256sum -c 03-dns.pcap.sha256 > /var/log/nadf-dns-seed.log 2>&1']",
             "",
         ])
-    defaults = {"nadf_dns_failure_lab_port": 1053,
-                "nadf_dns_failure_lab_install_dir": "/opt/nadf/dns-failure-lab",
-                "nadf_dns_failure_lab_service_user": "nadf-dnslab"}
-    unit = render_role_template((ROLES / "nadf_dns_failure_lab" / "templates" / "service.j2").read_text(), defaults)
-    d, user, port = (defaults["nadf_dns_failure_lab_install_dir"],
-                     defaults["nadf_dns_failure_lab_service_user"], defaults["nadf_dns_failure_lab_port"])
-    digest = LABS[lab]["payload"][2]
-    setup = "\n".join([
+    return service_cloud_init(lab)
+
+
+SERVICE_LABS = {
+    # lab: (role template prefix, defaults for its unit, main script, verify args)
+    "dns-failure-lab": ("nadf_dns_failure_lab", {
+        "nadf_dns_failure_lab_port": 1053,
+        "nadf_dns_failure_lab_install_dir": "/opt/nadf/dns-failure-lab",
+        "nadf_dns_failure_lab_service_user": "nadf-dnslab"},
+        "dns-failure-lab.py", "verify --port 1053", "nadf-dns-failure-lab"),
+    "dns-http-lab": ("nadf_dns_http_lab", {
+        "nadf_dns_http_lab_dns_port": 1053, "nadf_dns_http_lab_http_port": 18080,
+        "nadf_dns_http_lab_install_dir": "/opt/nadf/dns-http-lab",
+        "nadf_dns_http_lab_service_user": "nadf-dnshttp"},
+        "dns-http-lab.py", "verify --dns-port 1053 --http-port 18080", "nadf-dns-http-lab"),
+}
+
+
+def service_cloud_init(lab):
+    role, defaults, main, verify_args, service = SERVICE_LABS[lab]
+    unit = render_role_template((ROLES / role / "templates" / "service.j2").read_text(), defaults)
+    d = defaults[role + "_install_dir"]
+    user = defaults[role + "_service_user"]
+    files = payloads(lab)
+    write = []
+    for name, data, _ in files:
+        write += [f"  - path: {d}/{name}", "    encoding: b64", "    permissions: '0640'",
+                  "    owner: root:root", "    content: " + base64.b64encode(data).decode()]
+    setup = [
         "#!/bin/sh",
-        "# NADF D2.3 fixture setup. Repeatable; changes only this fixture.",
+        f"# {LABS[lab]['playbook']} setup. Repeatable; changes only this fixture.",
         "set -eu",
         f"id {user} >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin {user}",
-        f"echo '{digest}  {d}/dns-failure-lab.py' | sha256sum -c --quiet",
+        *[f"echo '{digest}  {d}/{name}' | sha256sum -c --quiet" for name, _, digest in files],
         f"chown -R root:{user} {d}",
         f"chmod 0750 {d}",
-        f"chmod 0640 {d}/dns-failure-lab.py",
+        *[f"chmod 0640 {d}/{name}" for name, _, _ in files],
         "systemctl daemon-reload",
-        "systemctl enable --now nadf-dns-failure-lab.service",
-        "for i in 1 2 3 4 5; do",
-        f"  python3 -I {d}/dns-failure-lab.py verify --port {port} && exit 0",
-        "  sleep 2",
+        f"systemctl enable --now {service}.service",
+        "for i in $(seq 1 30); do",
+        f"  python3 -I {d}/{main} {verify_args} && exit 0",
+        "  sleep 3",
         "done",
         "exit 1",
-    ])
+    ]
     return "\n".join([
         "#cloud-config",
-        "# NADF D2.3 DNS failure lab: installs the loopback-only fixture as a service",
-        "# at first boot, starts it and runs its readiness check. Log: /var/log/nadf-dns-failure-lab.log",
+        f"# {LABS[lab]['playbook']}: installs the loopback-only fixture as a service",
+        f"# at first boot, starts it and runs its readiness check. Log: /var/log/{service}.log",
         "write_files:",
-        f"  - path: {d}/dns-failure-lab.py",
-        "    encoding: b64",
-        "    permissions: '0640'",
-        "    owner: root:root",
-        "    content: " + data,
-        "  - path: /etc/systemd/system/nadf-dns-failure-lab.service",
+        *write,
+        f"  - path: /etc/systemd/system/{service}.service",
         "    permissions: '0644'",
         "    owner: root:root",
         "    content: |",
         yaml_block(unit, 6),
-        "  - path: /usr/local/sbin/nadf-dns-failure-lab-setup",
+        f"  - path: /usr/local/sbin/{service}-setup",
         "    permissions: '0700'",
         "    owner: root:root",
         "    content: |",
-        yaml_block(setup, 6),
+        yaml_block("\n".join(setup), 6),
         "runcmd:",
-        "  - [sh, -c, '/usr/local/sbin/nadf-dns-failure-lab-setup > /var/log/nadf-dns-failure-lab.log 2>&1']",
+        f"  - [sh, -c, '/usr/local/sbin/{service}-setup > /var/log/{service}.log 2>&1']",
         "",
     ])
 

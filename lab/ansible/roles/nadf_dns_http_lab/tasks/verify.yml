@@ -1,0 +1,55 @@
+---
+# Read-only readiness check (tasks_from: verify). Changes nothing on the VM.
+- name: Confirm the service is active
+  ansible.builtin.command: "systemctl is-active {{ nadf_dns_http_lab_service }}"
+  register: nadf_dns_http_lab_active
+  changed_when: false
+  # Up to about 90 s: after a restart the HTTP port can be in TCP TIME_WAIT.
+  retries: 30
+  delay: 3
+  until: nadf_dns_http_lab_active.stdout == "active"
+
+- name: Run the fixture's own check
+  register: nadf_dns_http_lab_check
+  retries: 10
+  delay: 3
+  until: nadf_dns_http_lab_check.rc == 0
+  ansible.builtin.command:
+    argv: [/usr/bin/python3, -I, "{{ nadf_dns_http_lab_install_dir }}/dns-http-lab.py", verify,
+           --dns-port, "{{ nadf_dns_http_lab_dns_port | string }}",
+           --http-port, "{{ nadf_dns_http_lab_http_port | string }}"]
+  changed_when: false
+
+- name: Learner-context checks
+  when: nadf_dns_http_lab_learner_user | length > 0
+  become: true
+  become_user: "{{ nadf_dns_http_lab_learner_user }}"
+  block:
+    - name: Learner's own dig gets the orders address
+      ansible.builtin.command:
+        argv: [dig, "@127.0.0.1", -p, "{{ nadf_dns_http_lab_dns_port | string }}", +time=1, +tries=1,
+               +norecurse, +noedns, +short, orders.training.test., A]
+      register: nadf_dns_http_lab_dig
+      changed_when: false
+      failed_when: nadf_dns_http_lab_dig.stdout_lines != ["127.0.0.1"]
+
+    - name: Learner's own curl gets the catalog health page
+      ansible.builtin.command:
+        argv: [curl, --noproxy, "*", --max-time, "3", -s, -o, /dev/null, -w, "%{http_code}",
+               --resolve, "catalog.training.test:{{ nadf_dns_http_lab_http_port }}:127.0.0.1",
+               "http://catalog.training.test:{{ nadf_dns_http_lab_http_port }}/health"]
+      register: nadf_dns_http_lab_curl
+      changed_when: false
+      failed_when: nadf_dns_http_lab_curl.stdout != "200"
+
+    - name: Check whether the learner can read the fixture source
+      ansible.builtin.command: "test -r {{ nadf_dns_http_lab_install_dir }}/dns-http-lab.py"
+      register: nadf_dns_http_lab_readable
+      changed_when: false
+      failed_when: false
+
+    - name: Confirm the fixture source is hidden from the learner
+      ansible.builtin.assert:
+        that: nadf_dns_http_lab_readable.rc != 0
+        fail_msg: The learner account can read the fixture source.
+        success_msg: Fixture ready; the learner's dig and curl work and the source is hidden.

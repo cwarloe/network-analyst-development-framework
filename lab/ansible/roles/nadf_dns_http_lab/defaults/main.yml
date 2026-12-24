@@ -1,0 +1,15 @@
+---
+# D3.1 DNS + HTTP fixture on 127.0.0.1. Give the learner these ports if you change them.
+# It reuses the D2.3 fixture's code, so do not run both labs on one VM with the same DNS port.
+nadf_dns_http_lab_dns_port: 1053
+nadf_dns_http_lab_http_port: 18080
+nadf_dns_http_lab_install_dir: /opt/nadf/dns-http-lab
+nadf_dns_http_lab_service_user: nadf-dnshttp
+nadf_dns_http_lab_learner_user: ""
+# Controller-side folder holding dns-http-lab.py and dns-failure-lab.py. The
+# playbook points this at lab/; a packaged role archive carries them in files/.
+nadf_dns_http_lab_source_dir: "{{ role_path }}/files"
+nadf_dns_http_lab_files:
+  dns-http-lab.py: dc1fffe9b02f266e66cfb429ed64f7111a82f17c819347fa3e41d4924a3041f1
+  dns-failure-lab.py: 65d954b94210ba5b4a9a55030fe0aa0341d8ee38e3fcf85840c1ae87bd95cbae
+nadf_dns_http_lab_service: nadf-dns-http-lab

@@ -6,6 +6,7 @@ Two labs are packaged:
 |---|---|
 | `dns-seed` | The lesson 03 capture `03-dns.pcap` in `/srv/nadf/DNS-Lab`, for Wireshark. |
 | `dns-failure-lab` | The D2.3 DNS fault fixture, running as a loopback-only service on UDP `127.0.0.1:1053`. The learner queries it with `dig` (or `nslookup`). |
+| `dns-http-lab` | The D3.1 DNS and HTTP fixture, running as a loopback-only service on UDP `127.0.0.1:1053` and TCP `127.0.0.1:18080`. The learner uses `dig` and `curl`. |
 | `dns-range` | Three VMs: an authoritative DNS server, a caching resolver with a DNS packet capture, and a workstation making ordinary lookups, with five switchable cases. See "DNS range" below. |
 
 **Status.** Routes, field names and required fields come from By Light's published v0.28.0 API specification. The Ansible roles and the D2.3 cloud-init file were tested on a disposable Ubuntu 24.04 systemd test machine, not on a range: clean install, second run changes nothing, service restart, crash recovery, reboot, a fresh machine started from a saved disk, the learner's own `dig` for all seven lesson queries, and the source hidden from the learner. Nothing here has been run against RangeOS itself. Work on copies you can throw away, never on a shared scenario or VM specification. Windows learner VMs are not covered by these files; use the manual steps in `lab/README.md` there.
@@ -105,6 +106,10 @@ sudo journalctl --namespace=nadf-dns-failure-lab --vacuum-time=1s
 ```
 
 With Ansible, the same is `--tags clear-logs` on `lab/ansible/dns-failure-lab.yml`. Also check the learner's home folder holds no practice work: on the test machine, a file the learner made before the disk was saved was still there afterwards.
+
+## Verify: D3.1 DNS and HTTP lab
+
+As the instructor: `systemctl is-active nadf-dns-http-lab`, then `sudo python3 -I /opt/nadf/dns-http-lab/dns-http-lab.py verify`, which ends with `Both endpoints verified`. As the learner, the lesson's own commands should give orders NOERROR with HTTP 503, catalog NOERROR with HTTP 200 and reports NXDOMAIN with HTTP 200. The image needs `curl` as well as `dig`. After `systemctl restart`, allow up to a minute before it answers again (see `lab/README.md`). Clear the log before a snapshot with `journalctl --namespace=nadf-dns-http-lab --rotate` and `--vacuum-time=1s`. Do not put D2.3 and D3.1 on the same VM with the same ports.
 
 ## Snapshot, restore and reusable image
 

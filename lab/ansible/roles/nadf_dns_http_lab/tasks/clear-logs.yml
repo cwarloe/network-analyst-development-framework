@@ -1,0 +1,9 @@
+---
+# Clear the fixture's instructor log before a snapshot or a learner session
+# (tasks_from: clear-logs). Touches only this fixture's journal namespace.
+- name: Rotate and empty the fixture's journal namespace
+  ansible.builtin.command: "{{ item }}"
+  loop:
+    - journalctl --namespace=nadf-dns-http-lab --rotate
+    - journalctl --namespace=nadf-dns-http-lab --vacuum-time=1s
+  changed_when: true

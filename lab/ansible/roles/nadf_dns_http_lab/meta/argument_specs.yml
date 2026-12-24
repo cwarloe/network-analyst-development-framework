@@ -1,0 +1,23 @@
+---
+argument_specs:
+  main:
+    short_description: Install the D3.1 DNS and HTTP fixture as a loopback-only service on a Linux learner VM
+    options:
+      nadf_dns_http_lab_dns_port: {type: int, description: UDP port on 127.0.0.1 for DNS.}
+      nadf_dns_http_lab_http_port: {type: int, description: TCP port on 127.0.0.1 for HTTP.}
+      nadf_dns_http_lab_learner_user: {type: str, description: Learner account for the dig and curl checks; empty skips them.}
+      nadf_dns_http_lab_install_dir: {type: str, description: Instructor-owned directory for the fixture.}
+      nadf_dns_http_lab_service_user: {type: str, description: System account the fixture runs as.}
+      nadf_dns_http_lab_source_dir: {type: path, description: Controller folder holding both fixture files.}
+      nadf_dns_http_lab_files: {type: dict, description: File name to pinned SHA-256.}
+      nadf_dns_http_lab_service: {type: str, description: systemd unit name.}
+  verify:
+    short_description: Read-only readiness check, including the learner's own dig and curl
+    options:
+      nadf_dns_http_lab_dns_port: {type: int, description: UDP port on 127.0.0.1 for DNS.}
+      nadf_dns_http_lab_http_port: {type: int, description: TCP port on 127.0.0.1 for HTTP.}
+      nadf_dns_http_lab_learner_user: {type: str, description: Learner account; empty skips the learner checks.}
+  clear-logs:
+    short_description: Empty the fixture's journal namespace before a snapshot or learner session
+  remove:
+    short_description: Stop and remove the fixture after the exercise

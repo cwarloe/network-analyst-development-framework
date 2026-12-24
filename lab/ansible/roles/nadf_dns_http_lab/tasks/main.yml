@@ -1,0 +1,80 @@
+---
+# Installs the D3.1 DNS + HTTP fixture as a loopback-only systemd service on an
+# authorized disposable Linux learner VM. Adds one system account and one unit.
+# No packages, DNS settings, firewall or network changes.
+- name: Require unprivileged ports
+  ansible.builtin.assert:
+    that:
+      - nadf_dns_http_lab_dns_port | int >= 1024 and nadf_dns_http_lab_dns_port | int <= 65535
+      - nadf_dns_http_lab_http_port | int >= 1024 and nadf_dns_http_lab_http_port | int <= 65535
+    fail_msg: Use unprivileged ports (1024-65535).
+    quiet: true
+
+- name: Compute the controller copies' digests
+  ansible.builtin.stat:
+    path: "{{ nadf_dns_http_lab_source_dir }}/{{ item.key }}"
+    checksum_algorithm: sha256
+  loop: "{{ nadf_dns_http_lab_files | dict2items }}"
+  register: nadf_dns_http_lab_src
+  delegate_to: localhost
+  become: false
+
+- name: Refuse files that are not the pinned versions
+  ansible.builtin.assert:
+    that:
+      - item.stat.exists
+      - item.stat.checksum == item.item.value
+    fail_msg: "{{ item.item.key }} missing on the controller or digest mismatch; refusing to install it."
+    quiet: true
+  loop: "{{ nadf_dns_http_lab_src.results }}"
+  loop_control:
+    label: "{{ item.item.key }}"
+
+- name: Create the service account
+  ansible.builtin.user:
+    name: "{{ nadf_dns_http_lab_service_user }}"
+    system: true
+    create_home: false
+    shell: /usr/sbin/nologin
+
+- name: Create the instructor-owned install directory
+  ansible.builtin.file:
+    path: "{{ nadf_dns_http_lab_install_dir }}"
+    state: directory
+    owner: root
+    group: "{{ nadf_dns_http_lab_service_user }}"
+    mode: "0750"
+
+- name: Install the pinned fixture files
+  ansible.builtin.copy:
+    src: "{{ nadf_dns_http_lab_source_dir }}/{{ item.key }}"
+    dest: "{{ nadf_dns_http_lab_install_dir }}/{{ item.key }}"
+    owner: root
+    group: "{{ nadf_dns_http_lab_service_user }}"
+    mode: "0640"
+  loop: "{{ nadf_dns_http_lab_files | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  notify: Restart DNS and HTTP fixture
+
+- name: Install the service unit
+  ansible.builtin.template:
+    src: service.j2
+    dest: "/etc/systemd/system/{{ nadf_dns_http_lab_service }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart DNS and HTTP fixture
+
+- name: Enable and start the fixture
+  ansible.builtin.systemd_service:
+    name: "{{ nadf_dns_http_lab_service }}"
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Apply a pending restart before checking readiness
+  ansible.builtin.meta: flush_handlers
+
+- name: Check readiness
+  ansible.builtin.include_tasks: verify.yml

@@ -6,12 +6,12 @@ set -euo pipefail
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
 image=nadf-systemd-test
 work="$(mktemp -d)"
-trap 'docker rm -f nadf-test-a nadf-test-b >/dev/null 2>&1 || true; docker rmi -f nadf-test-saved >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
+trap 'docker rm -f nadf-test-a nadf-test-b nadf-test-c >/dev/null 2>&1 || true; docker rmi -f nadf-test-saved >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
 
 cat > "$work/Dockerfile" <<'DOCKER'
 FROM ubuntu:24.04
 ENV DEBIAN_FRONTEND=noninteractive
-RUN apt-get update -qq && apt-get install -y -qq systemd systemd-sysv python3 bind9-dnsutils sudo ansible-core >/dev/null \
+RUN apt-get update -qq && apt-get install -y -qq systemd systemd-sysv python3 bind9-dnsutils curl sudo ansible-core >/dev/null \
  && apt-get clean && useradd -m -s /bin/bash learner
 STOPSIGNAL SIGRTMIN+3
 CMD ["/sbin/init"]
@@ -46,3 +46,19 @@ docker commit nadf-test-a nadf-test-saved >/dev/null; start nadf-test-b nadf-tes
 play nadf-test-b --tags verify | grep -q 'failed=0' && echo ok
 echo "== remove";         play nadf-test-b --tags remove | grep -q 'failed=0' && echo ok
 docker exec nadf-test-b sh -c '! id nadf-dnslab 2>/dev/null && ! test -e /opt/nadf/dns-failure-lab' && echo "removed"
+
+echo "== D3.1 DNS and HTTP lab on a fresh machine"
+start nadf-test-c "$image"
+git -C "$repo" archive HEAD | docker exec -i nadf-test-c sh -c 'mkdir -p /srv/repo && tar -x -C /srv/repo'
+play31() { docker exec -w /srv/repo -e ANSIBLE_ROLES_PATH=lab/ansible/roles -e ANSIBLE_NOCOLOR=1 nadf-test-c \
+  ansible-playbook -i localhost, -c local lab/ansible/dns-http-lab.yml \
+  -e nadf_dns_http_lab_learner_user=learner "$@" | tail -3; }
+echo "== D3.1 clean install"; play31 | grep -q 'failed=0' && echo ok
+echo "== D3.1 second run";    play31 | grep -q 'changed=0.*failed=0' && echo ok
+echo "== D3.1 restart";       docker exec nadf-test-c systemctl restart nadf-dns-http-lab
+                              play31 --tags verify | grep -q 'failed=0' && echo ok
+echo "== D3.1 learner checks"
+docker exec nadf-test-c sudo -u learner sh -c 'for n in orders catalog reports; do
+  printf "%-8s dns=%s " "$n" "$(dig @127.0.0.1 -p 1053 +time=1 +tries=1 +norecurse +noedns $n.training.test. A | grep -o "status: [A-Z]*" | cut -d" " -f2)"
+  curl --noproxy "*" --max-time 3 -s -o /dev/null -w "http=%{http_code}\n" --resolve "$n.training.test:18080:127.0.0.1" "http://$n.training.test:18080/health"; done'
+echo "== D3.1 remove";        play31 --tags remove | grep -q 'failed=0' && echo ok

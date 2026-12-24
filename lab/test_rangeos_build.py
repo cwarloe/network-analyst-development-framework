@@ -26,7 +26,7 @@ class BuildTests(unittest.TestCase):
             mod.build(out)
             for lab, info in mod.LABS.items():
                 folder = out / lab
-                role, (_, name, digest) = info["role"], info["payload"]
+                role = info["role"]
                 expected = ["ansible-playbook-create.json", "cloud-init.yaml",
                             role + ".tar.gz", "role-variables-schema.json"]
                 if "lesson" in info:
@@ -34,17 +34,19 @@ class BuildTests(unittest.TestCase):
                 self.assertEqual(sorted(p.name for p in folder.iterdir()), sorted(expected))
                 with tarfile.open(folder / (role + ".tar.gz")) as tar:
                     members = tar.getnames()
-                    data = tar.extractfile(role + "/files/" + name).read()
+                    for name, _, digest in mod.payloads(lab):
+                        data = tar.extractfile(role + "/files/" + name).read()
+                        self.assertEqual(hashlib.sha256(data).hexdigest(), digest)
                 self.assertIn(role + "/tasks/main.yml", members)
                 self.assertTrue(all(m.startswith(role + "/") for m in members))
-                self.assertEqual(hashlib.sha256(data).hexdigest(), digest)
                 body = json.loads((folder / "ansible-playbook-create.json").read_text())
                 self.assertTrue({"name", "parentPlaybooks", "roleDetails"} <= set(body))
                 cloud = (folder / "cloud-init.yaml").read_text()
                 self.assertTrue(cloud.startswith("#cloud-config\n"))
-                b64 = next(l.split("content: ", 1)[1] for l in cloud.splitlines()
-                           if l.startswith("    content: ") and not l.endswith("|"))
-                self.assertEqual(hashlib.sha256(base64.b64decode(b64)).hexdigest(), digest)
+                blobs = [l.split("content: ", 1)[1] for l in cloud.splitlines()
+                         if l.startswith("    content: ") and not l.endswith("|")]
+                digests = {hashlib.sha256(base64.b64decode(b)).hexdigest() for b in blobs}
+                self.assertEqual(digests, {d for _, _, d in mod.payloads(lab)})
                 if yaml:
                     self.assertIn("write_files", yaml.safe_load(cloud))
 
@@ -81,6 +83,17 @@ class BuildTests(unittest.TestCase):
                 self.assertEqual(fault["nadf_dns_node"], node)
             with tarfile.open(Path(tmp) / "dns-range" / "roles" / "nadf_dns_fault.tar.gz") as tar:
                 self.assertIn("nadf_dns_fault/tasks/verify.yml", tar.getnames())
+
+    def test_role_pins_match_builder(self):
+        """A fixture edit must update both pins, or CI fails here first."""
+        import re as _re
+        roles = Path(mod.ROLES)
+        failure = (roles / "nadf_dns_failure_lab" / "defaults" / "main.yml").read_text()
+        http = (roles / "nadf_dns_http_lab" / "defaults" / "main.yml").read_text()
+        for name, _, digest in mod.payloads("dns-failure-lab"):
+            self.assertIn(digest, failure, name)
+        for name, _, digest in mod.payloads("dns-http-lab"):
+            self.assertRegex(http, _re.escape(name) + r": " + digest)
 
     def test_reproducible(self):
         with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:

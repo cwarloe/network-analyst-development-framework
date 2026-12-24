@@ -1,0 +1,27 @@
+# Managed by the NADF nadf_dns_http_lab Ansible role. Loopback only.
+[Unit]
+Description=NADF D3.1 DNS and HTTP fixture (127.0.0.1 UDP {{ nadf_dns_http_lab_dns_port }}, TCP {{ nadf_dns_http_lab_http_port }})
+After=network.target
+# The fixture refuses address reuse, so right after a restart its HTTP port can
+# stay busy in TCP TIME_WAIT for up to about a minute: keep retrying.
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User={{ nadf_dns_http_lab_service_user }}
+Group={{ nadf_dns_http_lab_service_user }}
+ExecStart=/usr/bin/python3 -I {{ nadf_dns_http_lab_install_dir }}/dns-http-lab.py serve --dns-port {{ nadf_dns_http_lab_dns_port }} --http-port {{ nadf_dns_http_lab_http_port }}
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_UNIX
+# Separate journal so instructor evidence can be cleared before a snapshot.
+LogNamespace=nadf-dns-http-lab
+
+[Install]
+WantedBy=multi-user.target

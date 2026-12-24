@@ -1,0 +1,25 @@
+---
+# Cleanup for a disposable VM after the exercise (tasks_from: remove).
+- name: Stop and disable the fixture
+  ansible.builtin.systemd_service:
+    name: "{{ nadf_dns_http_lab_service }}"
+    state: stopped
+    enabled: false
+  failed_when: false
+
+- name: Remove the unit and fixture
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - "/etc/systemd/system/{{ nadf_dns_http_lab_service }}.service"
+    - "{{ nadf_dns_http_lab_install_dir }}"
+
+- name: Reload systemd
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+
+- name: Remove the service account
+  ansible.builtin.user:
+    name: "{{ nadf_dns_http_lab_service_user }}"
+    state: absent
