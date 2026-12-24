@@ -24,6 +24,8 @@ For independent troubleshooting, [Where did the request fail? (D3.1)](lessons/dn
 
 **Moodle delivery:** the [portable DNS course build](.github/workflows/rapidcmi5-dns-course.yml) generates one cmi5 ZIP with all nine DNS AUs from the canonical lessons, without a RangeOS dependency. See [building and testing the package](lab/README.md#build-the-portable-dns-cmi5-course). The learner's real tools, lab services and submitted work remain separate from the cmi5 player.
 
+Continue with the [live TCP/HTTP conversation lab](lessons/tcp-http-live-conversation.md) to capture actual successful and unsuccessful application requests and distinguish the transport from the application layer.
+
 NADF supplies the investigation packages. [Working an import](lessons/security-onion-groupby-primer.md) covers Grid, import scope, grouping, individual events and packet pivots.
 
 ## Learn with an AI tutor
