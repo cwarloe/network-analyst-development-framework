@@ -376,3 +376,23 @@ The [native-tool CI workflow](../.github/workflows/dns-live-tools.yml) additiona
 The [first native-tool CI run](https://github.com/cwarloe/network-analyst-development-framework/actions/runs/51521772713) passed its socket tests and packet-capture step. Actual native dig distinguished NOERROR with an A record, NODATA, NXDOMAIN, SERVFAIL and timeout. Native tcpdump/tshark matched 24 requests and 24 responses per window (8 per name); measured control gaps were approximately 1.000 s in the reference and 0.200 s / 4.400 s in the comparison. These are measured CI packet times, not expected exact learner results. Wireshark GUI and Security Onion learner-context validation remain outstanding.
 
 The [follow-on native TCP/HTTP regression](https://github.com/cwarloe/network-analyst-development-framework/actions/runs/51522352156) also passed: tcpdump captured both actual curl requests and tshark confirmed TCP establishment and decoded the HTTP 200/503 statuses on their respective streams. The [live conversation lesson](../lessons/tcp-http-live-conversation.md) uses these same observed behaviors; learner GUI, indexed import and review remain separate checks.
+
+## Run the live TLS visibility lab
+
+For [Live TLS visibility](../lessons/tls-live-visibility.md), stage [tls-visibility-lab.py](tls-visibility-lab.py) in an instructor-owned directory on an authorized disposable learner VM. Requirements: Python 3 built against OpenSSL with TLS 1.3 support; `openssl` CLI for certificate generation; native curl and Wireshark with loopback capture access. On Windows, Python and OpenSSL must be on PATH and the installed curl backend must support the scoped certificate file; preflight separately. No sudo, external requests, system trust-store updates, DNS changes, or privileged ports are required.
+
+In an instructor terminal, choose a fresh public certificate path accessible to the learner (the parent directory must already exist):
+
+```bash
+python3 tls-visibility-lab.py serve --cert /path/to/learner/lab-cert.pem
+```
+
+On Windows use `py -3` where available and the authorized learner work path. The two listeners bind only `127.0.0.1:18442` (TLS 1.2) and `127.0.0.1:18443` (TLS 1.3); optional `--tls12-port` and `--tls13-port` select distinct high ports when needed. It generates a fresh short-lived self-signed certificate for `files.training.test`, shared across the listeners. Only the public PEM is written to the specified output; the private key is kept in a temporary instructor directory and deleted on normal exit. Do not include private keys in snapshots or use the cert for a production service. The command refuses to overwrite an existing cert. Use a new output name for each fresh session; preserve earlier public certs with prior evidence if needed and tell the learner which file to use.
+
+In a second terminal, verify actual HTTPS with the same certificate file and ports:
+
+```bash
+python3 tls-visibility-lab.py verify --cert /path/to/learner/lab-cert.pem
+```
+
+Stop the server with Ctrl+C. For a reset, restart with a fresh certificate path and verify again. The course's native curl command trusts only the specified certificate for that request; never install the public cert into system trust or use `--insecure`. Verify the actual learner account's curl and Wireshark access before assigning the lab. The [instructor tests](test_tls_visibility_lab.py) exercise real verified HTTPS, fixed negotiated versions, wrong hostname and untrusted certificate handling, refusal to overwrite the public cert, and fresh trust material after restart. The [native capture workflow](../.github/workflows/tls-live-tools.yml) runs tcpdump/tshark on a disposable Linux runner. This is not a RangeOS or Security Onion deployment test. The [reviewer guide](../lessons/tls-live-visibility-reviewer.md) is withheld until submission.

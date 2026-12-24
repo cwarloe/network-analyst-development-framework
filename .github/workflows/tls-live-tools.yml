@@ -1,0 +1,31 @@
+name: TLS live native-tool regression
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - lab/tls-visibility-lab.py
+      - lab/test_tls_visibility_lab.py
+      - lab/check-tls-native-tools.py
+      - .github/workflows/tls-live-tools.yml
+
+permissions:
+  contents: read
+
+jobs:
+  tls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install capture tools on disposable runner
+        run: |
+          sudo apt-get update -qq
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends tshark tcpdump
+      - name: Verify actual HTTPS with curl and OpenSSL
+        run: python3 -m unittest discover -s lab -p test_tls_visibility_lab.py -v
+      - name: Capture and dissect TLS 1.2 and TLS 1.3
+        run: python3 lab/check-tls-native-tools.py

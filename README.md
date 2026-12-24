@@ -26,6 +26,8 @@ For independent troubleshooting, [Where did the request fail? (D3.1)](lessons/dn
 
 Continue with the [live TCP/HTTP conversation lab](lessons/tcp-http-live-conversation.md) to capture actual successful and unsuccessful application requests and distinguish the transport from the application layer.
 
+Continue into [live TLS visibility and trust](lessons/tls-live-visibility.md), comparing real TLS 1.2/1.3 captures and verified HTTPS endpoint observations before analyzing a wrong-host certificate error.
+
 NADF supplies the investigation packages. [Working an import](lessons/security-onion-groupby-primer.md) covers Grid, import scope, grouping, individual events and packet pivots.
 
 ## Learn with an AI tutor
