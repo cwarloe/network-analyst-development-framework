@@ -42,7 +42,7 @@ Adapt the same verified curl command to port 18443 in both the address override 
 curl -q --noproxy "*" --max-time 5 --cacert "lab-cert.pem" --resolve "files.training.test:18443:127.0.0.1" -i "https://files.training.test:18443/health"
 ```
 
-Save as `tls13.pcapng` and decode the lab port as TLS if required. Repeat the prior filters. Inspect ServerHello's **Supported Versions** extension for the selected version. TLS 1.3 can carry a legacy version value of TLS 1.2 in that message; the selected extension value `0x0304` is the decisive observation in this fixture.
+Save as `tls13.pcapng` and decode the lab port as TLS if required. Repeat the prior handshake filters. For TLS 1.3 encrypted records, use `tls.record.opaque_type == 23` (or combine it with `tls.record.content_type == 23` using `||`); Wireshark distinguishes opaque record type from decoded content type. Inspect ServerHello's **Supported Versions** extension for the selected version. TLS 1.3 can carry a legacy version value of TLS 1.2 in that message; the selected extension value `0x0304` is the decisive observation in this fixture.
 
 Does the `tls.handshake.type == 11` filter yield a clear certificate message? Compare to your first capture and the endpoint's actual HTTP status. In a normal full TLS 1.3 handshake, the Certificate message is encrypted after ServerHello; it is not absent merely because a passive sensor cannot decode it. Here the fixture uses ordinary visible SNI, not ECH. Real deployments may behave differently.
 

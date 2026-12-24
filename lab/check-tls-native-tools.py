@@ -74,7 +74,7 @@ def main():
                     assert legacy == "0x0303" and selected == expected, server
                 cert_frames = rows(f"{scope} && tls.handshake.type == 11", "frame.number")
                 assert bool(cert_frames) == (port == a), (port, cert_frames)
-                assert rows(f"{scope} && tls.record.content_type == 23", "frame.number")
+                assert rows(f"{scope} && (tls.record.content_type == 23 || tls.record.opaque_type == 23)", "frame.number")
                 assert not rows(f"{scope} && http", "frame.number")
                 print(f"Native TLS capture: {expected}; SNI {NAME}; "
                       f"clear certificate {'present' if cert_frames else 'not visible'}; no readable HTTP.")
