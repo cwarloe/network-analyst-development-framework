@@ -6,6 +6,21 @@ Every capture this project ships is generated here and validated before it is us
 
 Follow the [verified Security Onion Import setup](security-onion-setup.md) for Contabo provisioning, the ISO and VNC installer, the setup wizard, console access, and a first DNS import. If you already have an authorized Import lab, start with [First Hunt](../lessons/dns-first-hunt.md) or open the [indexed investigations](#indexed-investigations).
 
+## Stage a DNS capture on a learner VM
+
+This small provisioning pilot prepares an existing authorized Windows or Linux learner VM with Python 3 and an approved packet-analysis tool (e.g., Wireshark). Copy [the setup script](prepare-dns-vm.py) and the committed [DNS capture](../assets/pcaps/03-dns.pcap) into the guest via the approved provisioning/file delivery path. No internet download or administrator access is needed by the script. Review the source and choose a path writable and readable by the intended learner, not an instructor-only home directory.
+
+From the guest, using the actual paths where you placed the two files (example relative paths):
+
+```bash
+python3 prepare-dns-vm.py --source 03-dns.pcap --destination DNS-Lab
+python3 prepare-dns-vm.py --verify-only --destination DNS-Lab
+```
+
+On Windows with Python Launcher, replace `python3` with `py -3`. If Python is not approved or available, adapt the same copy-and-digest operation using native PowerShell. The script pins the exact original capture digest, is repeatable and refuses to replace a different file. It exits nonzero for missing/mismatched data; verify-only writes nothing. It does not install Wireshark, run an import, configure networking or reset work. It is not a learner assessment.
+
+Sign in as the learner, check that Wireshark can open `DNS-Lab/03-dns.pcap`, apply the DNS display filter, and confirm the expected question/answer evidence from [lesson 03](../lessons/03-names-and-expectations.md). This is a packet-analysis workstation pilot, not a Security Onion indexed investigation. Before accepting a snapshot or exported image, repeat the readiness check after restoration or on a new deployed instance, confirm intended permissions and isolation, and keep learner-specific work outside the reusable image. Provision unique per-learner data after deployment where required; verify access before releasing the lab. Only use authorized disposable test VMs; do not change shared images, credentials or security settings. The Python file-staging checks passed locally on Linux; Windows, the analysis tool, and RangeOS snapshot/deployment are still to be tested.
+
 ## Why not just download a public dataset
 
 [R004](../docs/research/R004-pcap-and-telemetry-sourcing.md) worked out which public corpora can lawfully be republished under this repository's license. The answer is: some of them, with citations. That research stands and those sources are still the right choice for lesson 07, where realistic attack traffic matters more than control.
