@@ -21,6 +21,17 @@ On Windows with Python Launcher, replace `python3` with `py -3`. If Python is no
 
 Sign in as the learner, check that Wireshark can open `DNS-Lab/03-dns.pcap`, apply the DNS display filter, and confirm the expected question/answer evidence from [lesson 03](../lessons/03-names-and-expectations.md). This is a packet-analysis workstation pilot, not a Security Onion indexed investigation. Before accepting a snapshot or exported image, repeat the readiness check after restoration or on a new deployed instance, confirm intended permissions and isolation, and keep learner-specific work outside the reusable image. Provision unique per-learner data after deployment where required; verify access before releasing the lab. Only use authorized disposable test VMs; do not change shared images, credentials or security settings. The Python file-staging checks passed locally on Linux; Windows, the analysis tool, and RangeOS snapshot/deployment are still to be tested.
 
+### The same step as an Ansible role (Linux guests)
+
+[`ansible/roles/nadf_dns_seed`](ansible/roles/nadf_dns_seed) does what the script does: it checks the controller copy against the pinned digest, creates the destination, copies the capture without replacing an existing file, and fails if what is there is not the pinned file. `tasks_from: verify` is the read-only readiness check. From the repository root, against an approved inventory of disposable test VMs:
+
+```bash
+ANSIBLE_ROLES_PATH=lab/ansible/roles ansible-playbook -i <approved inventory> lab/ansible/dns-seed.yml -e nadf_dns_seed_destination=<learner dir>
+ANSIBLE_ROLES_PATH=lab/ansible/roles ansible-playbook -i <approved inventory> lab/ansible/dns-seed.yml -e nadf_dns_seed_destination=<learner dir> --tags verify
+```
+
+Set `nadf_dns_seed_owner` to the learner account if the provisioning identity is not the learner. To package it as a RangeOS Ansible role archive, copy `assets/pcaps/03-dns.pcap` into the role's `files/` directory; the role's default source points there and the digest check rejects anything else. `meta/argument_specs.yml` lists the variables for the archive's variable schema. [`test_ansible_dns_seed.py`](test_ansible_dns_seed.py) applies it twice on localhost, checks the second run changes nothing, checks verify-only writes nothing, and checks it refuses to replace a different file; it is skipped where Ansible is not installed. Whether the RangeOS provisioning service runs it, in what order and as which user is still to be verified on a test range.
+
 ## Run the controlled DNS failure lab
 
 For [D2.3 — DNS failure patterns](../lessons/dns-failure-lab.md), use an approved disposable analyst VM with Python 3 and an actual DNS client: `dig` on Linux or `nslookup` on Windows. The [fixture](dns-failure-lab.py) is intentionally small: it answers real UDP DNS questions for controlled names under `training.test.`, including deliberate negative, failure and no-reply conditions. It is not a full resolver, cannot forward queries, and listens only on IPv4 loopback on an unprivileged port. No package install, service registration, DNS setting change or internet traffic is needed. Use the same VM for the server and client.

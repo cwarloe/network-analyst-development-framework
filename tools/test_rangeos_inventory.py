@@ -70,6 +70,63 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual(mod.RESOURCE_PATHS["ansible-roles"], "/v1/provisioning-service/ansible-role")
         self.assertEqual(mod.RESOURCE_PATHS["vm-specifications"], "/v1/content/range/vm-specifications")
 
+    def test_deployed_inventory_walk_and_redaction(self):
+        pages = {
+            "/v1/manage/infrastructure/ranges": [{"uuid": "r1", "name": "range", "cmi5Key": "secret"}],
+            "/v1/manage/range/r1/scenarios": [{"uuid": "d1", "name": "deployed", "scenarioId": "s1",
+                                                 "status": "Ready", "studentUsername": "learner-pii",
+                                                 "deployedBy": "learner-pii"}],
+            "/v1/manage/range/r1/scenarios/d1/range-vms": [
+                {"uuid": "v1", "name": "vm", "status": "Running", "running": True,
+                 "cloudInit": {"userData": "secret"}, "message": "secret"}],
+            "/v1/manage/range/r1/scenarios/d1/ansible-playbook": [
+                {"uuid": "p1", "name": "play", "ready": False, "roleDetails": [{"roleVariables": "secret"}]}],
+            "/v1/manage/range/r1/scenarios/d1/virtual-machine-snapshots": [
+                {"name": "snap", "vmName": "vm", "readyToUse": True}],
+            "/v1/manage/range/r1/scenarios/d1/v1/virtual-machine-restores": [
+                {"name": "restore", "snapshotName": "snap", "status": "Succeeded"}],
+        }
+        requested = []
+        def fetch(resource, offset, limit, path=None):
+            requested.append(path)
+            if path.endswith("/range-vm-exports"):
+                # No pagination fields: the spec lists no query parameters for exports.
+                return {"data": [{"name": "exp", "status": "Done", "jwtToken": "secret",
+                                  "uploadUrl": "https://signed.invalid/secret"}]}
+            rows = pages[path]
+            return {"offset": offset, "totalCount": len(rows), "data": rows[offset:offset + limit]}
+        result, status = mod.deployed_inventory(fetch, local_details=True, with_restores=True)
+        self.assertEqual(status, 0)
+        self.assertEqual(result["visible_resource_counts"], {
+            "deployed-scenarios": 1, "range-vms": 1, "deployed-playbooks": 1,
+            "snapshots": 1, "exports": 1, "restores": 1})
+        self.assertEqual(result["status_counts"]["deployed-playbooks by ready"], {"False": 1})
+        self.assertNotIn("secret", str(result))
+        self.assertNotIn("learner-pii", str(result))
+        self.assertFalse(any("auto-graders" in p for p in requested))
+
+    def test_deployed_partial_failure_is_not_zero(self):
+        def fetch(resource, offset, limit, path=None):
+            if path == "/v1/manage/infrastructure/ranges":
+                return {"offset": 0, "totalCount": 1, "data": [{"uuid": "r/1"}]}
+            if path == "/v1/manage/range/r%2F1/scenarios":
+                return {"offset": 0, "totalCount": 1, "data": [{"uuid": "d1"}]}
+            if path.endswith("/virtual-machine-snapshots"):
+                raise mod.InventoryError("snapshots: HTTP 403; check permission and API version")
+            return {"offset": 0, "totalCount": 0, "data": []}
+        result, status = mod.deployed_inventory(fetch)
+        self.assertEqual(status, 2)
+        self.assertIn("snapshots", result["unavailable_resource_lists"])
+        self.assertNotIn("local_deployed_details", result)
+        self.assertNotIn("restores", result["visible_resource_counts"])
+
+    def test_deployed_ranges_unavailable(self):
+        def fetch(*_args, **_kw):
+            raise mod.InventoryError("ranges: HTTP 401; check permission and API version")
+        result, status = mod.deployed_inventory(fetch)
+        self.assertEqual(status, 2)
+        self.assertIn("ranges", result["unavailable_resources"])
+
     def test_refuses_insecure_url(self):
         with self.assertRaises(mod.InventoryError):
             mod.make_fetch("http://example.invalid", "test")

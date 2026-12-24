@@ -10,7 +10,7 @@ import os
 import ssl
 import sys
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, HTTPSHandler, Request, build_opener
 
 RESOURCES = ("scenarios", "packages", "telemetry-agents", "auto-graders")
@@ -24,6 +24,28 @@ RESOURCE_PATHS.update({
     "ansible-roles": "/v1/provisioning-service/ansible-role",
 })
 PAGE_SIZE = 50
+
+# Deployed (manage) resources for snapshot, restore and export planning.
+# Explicit per-resource allowlists: deployed scenarios carry learner identity
+# (studentUsername, studentId, deployedBy, classId) and exports carry a bearer
+# token and an upload URL. None of those is ever retained.
+DEPLOYED_FIELDS = {
+    "ranges": ("uuid", ("name",)),
+    "deployed-scenarios": ("uuid", ("name", "scenarioId", "status")),
+    "range-vms": ("uuid", ("name", "status", "running", "kubevirtVmStatus",
+                           "migrationSupported")),
+    "deployed-playbooks": ("uuid", ("name", "vmSpecification", "ready", "status",
+                                    "requiresElevatedPrivileges")),
+    "snapshots": ("name", ("vmName", "phase", "readyToUse")),
+    "exports": ("name", ("virtualMachineSnapshotName", "imageName", "status")),
+    "restores": ("name", ("snapshotName", "vmName", "complete", "ready", "status")),
+}
+SCENARIO_CHILDREN = {
+    "range-vms": "range-vms",
+    "deployed-playbooks": "ansible-playbook",
+    "snapshots": "virtual-machine-snapshots",
+    "exports": "range-vm-exports",
+}
 
 
 class InventoryError(Exception):
@@ -48,8 +70,8 @@ def make_fetch(base, token):
         raise InventoryError("Supply an approved bearer token via RANGEOS_ACCESS_TOKEN")
     opener = build_opener(NoRedirect(), HTTPSHandler(context=ssl.create_default_context()))
 
-    def fetch(resource, offset, limit):
-        url = (base.rstrip("/") + RESOURCE_PATHS[resource] + "?"
+    def fetch(resource, offset, limit, path=None):
+        url = (base.rstrip("/") + (path or RESOURCE_PATHS[resource]) + "?"
                + urlencode({"offset": offset, "limit": limit}))
         req = Request(url, method="GET", headers={
             "Authorization": "Bearer " + token,
@@ -108,6 +130,129 @@ def collect(fetch, resource):
     raise InventoryError(resource + ": page limit exceeded")
 
 
+def _safe_scalar(value):
+    return value if isinstance(value, (str, bool, int)) and not isinstance(value, float) else None
+
+
+def collect_deployed(fetch, resource, path, offset_optional=False):
+    """Paginated GET of a deployed resource, keeping only allowlisted scalars."""
+    key, scalars = DEPLOYED_FIELDS[resource]
+    records, seen, offset, total = [], set(), 0, None
+    for _ in range(1000):
+        page = fetch(resource, offset, PAGE_SIZE, path=path)
+        if not isinstance(page, dict) or not isinstance(page.get("data"), list):
+            raise InventoryError(resource + ": unexpected response; not an empty inventory")
+        data = page["data"]
+        count = page.get("totalCount")
+        if offset_optional and count is None and offset == 0:
+            count = len(data)  # Spec lists no pagination parameters for this route.
+        page_offset = page.get("offset", 0 if offset_optional and offset == 0 else None)
+        if type(count) is not int or count < 0 or page_offset != offset:
+            raise InventoryError(resource + ": invalid pagination metadata")
+        if total is not None and count != total:
+            raise InventoryError(resource + ": inventory changed; retry")
+        total = count
+        for row in data:
+            if not isinstance(row, dict) or not isinstance(row.get(key), str) or not row[key]:
+                raise InventoryError(resource + ": missing " + key)
+            if row[key] in seen:
+                raise InventoryError(resource + ": duplicate " + key + "; retry inventory")
+            seen.add(row[key])
+            safe = {key: row[key]}
+            for field in scalars:
+                value = _safe_scalar(row.get(field))
+                if value is not None:
+                    safe[field] = value
+            records.append(safe)
+        offset += len(data)
+        if offset == total:
+            return records
+        if not data or offset > total:
+            raise InventoryError(resource + ": incomplete or inconsistent pagination")
+    raise InventoryError(resource + ": page limit exceeded")
+
+
+def _seg(value):
+    return quote(value, safe="")
+
+
+def deployed_inventory(fetch, local_details=False, with_restores=False):
+    """Read-only walk: ranges -> deployed scenarios -> VMs, playbooks, snapshots, exports."""
+    counts = {r: 0 for r in DEPLOYED_FIELDS if r != "ranges"}
+    status = {"range-vms": {}, "deployed-playbooks": {}, "snapshots": {}, "exports": {}, "restores": {}}
+    errors, tree = {}, []
+
+    def fail(resource, exc):
+        # Messages name only the resource type and HTTP status, never an ID.
+        errors.setdefault(resource, set()).add(str(exc))
+
+    def tally(resource, rows, field):
+        for row in rows:
+            label = str(row.get(field, "unreported"))
+            status[resource][label] = status[resource].get(label, 0) + 1
+
+    try:
+        ranges = collect_deployed(fetch, "ranges", "/v1/manage/infrastructure/ranges")
+    except InventoryError as exc:
+        return {"unavailable_resources": {"ranges": str(exc)}}, 2
+    for rng in ranges:
+        rbase = "/v1/manage/range/" + _seg(rng["uuid"])
+        try:
+            scenarios = collect_deployed(fetch, "deployed-scenarios", rbase + "/scenarios")
+        except InventoryError as exc:
+            fail("deployed-scenarios", exc)
+            continue
+        counts["deployed-scenarios"] += len(scenarios)
+        rnode = dict(rng, scenarios=[])
+        for scen in scenarios:
+            # The spec does not say whether {scenarioId} here is the deployed
+            # scenario's uuid or its source scenarioId; uuid is assumed. Verify locally.
+            sbase = rbase + "/scenarios/" + _seg(scen["uuid"])
+            snode = dict(scen)
+            for resource, leaf in SCENARIO_CHILDREN.items():
+                try:
+                    rows = collect_deployed(fetch, resource, sbase + "/" + leaf,
+                                            offset_optional=(resource == "exports"))
+                except InventoryError as exc:
+                    fail(resource, exc)
+                    continue
+                counts[resource] += len(rows)
+                snode[resource] = rows
+            tally("range-vms", snode.get("range-vms", []), "status")
+            tally("deployed-playbooks", snode.get("deployed-playbooks", []), "ready")
+            tally("snapshots", snode.get("snapshots", []), "readyToUse")
+            tally("exports", snode.get("exports", []), "status")
+            if with_restores:
+                for vm in snode.get("range-vms", []):
+                    try:
+                        rows = collect_deployed(fetch, "restores", sbase + "/" + _seg(vm["uuid"])
+                                                + "/virtual-machine-restores")
+                    except InventoryError as exc:
+                        fail("restores", exc)
+                        continue
+                    counts["restores"] += len(rows)
+                    tally("restores", rows, "status")
+                    vm["restores"] = rows
+            rnode["scenarios"].append(snode)
+        tree.append(rnode)
+    if not with_restores:
+        del counts["restores"], status["restores"]
+    result = {
+        "visible_ranges": len(ranges),
+        "visible_resource_counts": counts,
+        "status_counts": {"range-vms by status": status["range-vms"],
+                          "deployed-playbooks by ready": status["deployed-playbooks"],
+                          "snapshots by readyToUse": status["snapshots"],
+                          "exports by status": status["exports"],
+                          **({"restores by status": status["restores"]} if with_restores else {})},
+        "unavailable_resource_lists": {k: sorted(v) for k, v in errors.items()},
+        "note": "Visible deployed resources only; a ready flag is the platform's report, not a learner readiness check.",
+    }
+    if local_details:
+        result["local_deployed_details"] = tree
+    return result, 2 if errors else 0
+
+
 def correlate(inventory):
     packages = {x["uuid"]: x for x in inventory["packages"]}
     agents = {x["uuid"] for x in inventory["telemetry-agents"]}
@@ -163,12 +308,21 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--provisioning", action="store_true",
                         help="List VMs, images and Ansible resources without requesting grading resources")
+    parser.add_argument("--deployed", action="store_true",
+                        help="List visible ranges, deployed scenarios, range VMs, applied playbooks, "
+                             "snapshots and exports (read-only; no grading resources)")
+    parser.add_argument("--restores", action="store_true",
+                        help="With --deployed, also list restore records for each visible VM")
     parser.add_argument("--local-details", action="store_true",
                         help="Show resource names, IDs and selected relationship IDs; keep output inside the authorized boundary")
     args = parser.parse_args()
     try:
         fetch = make_fetch(os.environ.get("RANGEOS_API_BASE", ""),
                            os.environ.get("RANGEOS_ACCESS_TOKEN", ""))
+        if args.deployed:
+            result, status = deployed_inventory(fetch, args.local_details, args.restores)
+            print(json.dumps(result, indent=2))
+            return status
         if args.provisioning:
             result, status = provisioning_inventory(fetch, args.local_details)
             print(json.dumps(result, indent=2))

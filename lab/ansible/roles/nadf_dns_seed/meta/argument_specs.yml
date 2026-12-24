@@ -1,0 +1,28 @@
+---
+argument_specs:
+  main:
+    short_description: Stage the pinned NADF DNS capture on an authorized Linux learner VM
+    options:
+      nadf_dns_seed_destination:
+        type: str
+        required: true
+        description: Learner-accessible directory for 03-dns.pcap.
+      nadf_dns_seed_source:
+        type: path
+        description: Controller-side copy of the pinned capture.
+      nadf_dns_seed_owner:
+        type: str
+        description: Learner account to own the staged files; empty keeps the current owner.
+      nadf_dns_seed_sha256:
+        type: str
+        description: Pinned SHA-256 of the capture. Do not change it to make a different file pass.
+  verify:
+    short_description: Read-only readiness check for the staged capture
+    options:
+      nadf_dns_seed_destination:
+        type: str
+        required: true
+        description: Directory that should hold 03-dns.pcap.
+      nadf_dns_seed_sha256:
+        type: str
+        description: Pinned SHA-256 of the capture.

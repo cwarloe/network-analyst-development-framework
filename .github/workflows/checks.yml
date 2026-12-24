@@ -14,6 +14,8 @@ jobs:
       - run: python3 lab/check-links.py
       - name: replayable synthetic hunt case regression
         run: python3 -m unittest discover -s lab -p 'test_*.py' -v
+      - name: RangeOS inventory offline fixtures
+        run: python3 tools/test_rangeos_inventory.py -v
 
   narrative-dates:
     name: narrative dates, IDs, and surnames

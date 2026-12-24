@@ -1,0 +1,24 @@
+---
+# Stage the DNS seed on authorized disposable Linux learner VMs.
+#   ansible-playbook -i <approved inventory> lab/ansible/dns-seed.yml -e nadf_dns_seed_destination=<dir>
+# Readiness only (writes nothing):
+#   ansible-playbook -i <approved inventory> lab/ansible/dns-seed.yml -e nadf_dns_seed_destination=<dir> --tags verify
+- name: NADF DNS seed
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Stage and verify the capture
+      ansible.builtin.include_role:
+        name: nadf_dns_seed
+        apply:
+          tags: [stage]
+      vars:
+        nadf_dns_seed_source: "{{ playbook_dir }}/../../assets/pcaps/03-dns.pcap"
+      tags: [stage]
+    - name: Readiness check only
+      ansible.builtin.include_role:
+        name: nadf_dns_seed
+        tasks_from: verify
+        apply:
+          tags: [verify]
+      tags: [verify]

@@ -1,0 +1,18 @@
+---
+# Read-only readiness check. Safe to run on its own (tasks_from: verify).
+- name: Read the staged capture's digest
+  ansible.builtin.stat:
+    path: "{{ nadf_dns_seed_destination }}/03-dns.pcap"
+    checksum_algorithm: sha256
+    follow: false
+  register: nadf_dns_seed_target
+
+- name: Confirm the staged capture is the pinned regular file
+  ansible.builtin.assert:
+    that:
+      - nadf_dns_seed_target.stat.exists
+      - nadf_dns_seed_target.stat.isreg
+      - not nadf_dns_seed_target.stat.islnk
+      - nadf_dns_seed_target.stat.checksum == nadf_dns_seed_sha256
+    fail_msg: Staged capture missing or not the pinned file.
+    success_msg: File integrity verified; tool access and lesson readiness still need a learner-context test.

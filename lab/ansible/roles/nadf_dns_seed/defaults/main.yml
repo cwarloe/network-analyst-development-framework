@@ -1,0 +1,10 @@
+---
+# Learner-accessible directory on the guest. No default: choose it per lesson.
+nadf_dns_seed_destination: ""
+# Controller-side copy of the pinned capture. The playbook in lab/ansible points
+# this at assets/pcaps; a packaged role archive carries it in files/.
+nadf_dns_seed_source: "{{ role_path }}/files/03-dns.pcap"
+# Optional learner account that should own the staged files (leave empty to keep
+# the provisioning identity as owner).
+nadf_dns_seed_owner: ""
+nadf_dns_seed_sha256: "40fb8f26ecba79a85d6f2e5091a6fc36f392f64330ccebf599aa428a4c0b5000"
