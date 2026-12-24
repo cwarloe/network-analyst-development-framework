@@ -88,30 +88,26 @@ The fixture was tested on Linux with actual UDP queries and actual HTTP requests
 
 ## Run the DNS timing pattern lab
 
-For [D3.2 — Same count, different behavior](../lessons/dns-timing-patterns.md), stage [dns-pattern-lab.py](dns-pattern-lab.py) and [dns-failure-lab.py](dns-failure-lab.py) together on the approved disposable analyst VM. The learner needs Python 3, a writable work folder and a spreadsheet or approved CSV analysis tool. Reuse the D2.3 DNS fixture on 127.0.0.1, UDP 1053. It answers ordinary A queries for the three reserved lab names. Do not configure the guest's actual DNS or connect to production services. Each successful workload generates 24 queries over approximately eight seconds, with fixed bounded schedules; no arbitrary target, high-volume traffic or external requests.
+For [D3.2 — Same count, different behavior](../lessons/dns-timing-patterns.md), stage [dns-pattern-lab.py](dns-pattern-lab.py) and [dns-failure-lab.py](dns-failure-lab.py) together on the approved disposable analyst VM. Require Wireshark with learner-context loopback capture access and a writable work folder; Python is only the bounded traffic emitter. Reuse the D2.3 DNS fixture on IPv4 loopback, UDP 1053. It answers ordinary A queries for three reserved lab names. Do not configure guest DNS or contact production services.
 
-In an instructor/provisioning terminal, start the D2.3 fixture (not the D3.1 profile):
+In the instructor/provisioning terminal, start the D2.3 fixture and verify the controls before the learner starts capturing:
 
 ```bash
 python3 dns-failure-lab.py serve
-```
-
-Verify the three positive control replies:
-
-```bash
 python3 dns-pattern-lab.py verify
 ```
 
-As the learner, in the assigned work directory with the client files available:
+These run in separate terminals. Preflight Wireshark capture and decoding as the learner, using the assigned loopback interface and capture filter `udp port 1053 and host 127.0.0.1`. Start a fresh capture for each workload; in a separate lab terminal, run the corresponding emitter:
 
 ```bash
-python3 dns-pattern-lab.py collect --window reference --output reference.csv
-python3 dns-pattern-lab.py collect --window comparison --output comparison.csv
+python3 dns-pattern-lab.py emit --window reference
+python3 dns-pattern-lab.py emit --window comparison
 ```
 
-Use `py -3` on Windows if available. If another approved port is assigned, supply `--port` to all three commands. The collector creates files exclusively, stops and preserves partial output if a positive reply is unavailable, and never overwrites learner work. The CSV records measured client start times and actual response information, not packet-capture frames or indexed telemetry. Optional Wireshark capture can corroborate traffic with the proper loopback interface and decode for UDP 1053. The [reviewer guide](../lessons/dns-timing-patterns-reviewer.md) contains intended schedules and the later context reveal; keep it separate initially. Capture work separately from clean VM images and restart/verify after deployment.
+Do not run the two commands into the same capture. After each window completes, stop and save that full capture under a unique PCAPNG filename. Use `py -3` on Windows when available; supply the same assigned `--port` to scripts and capture/display filters if different. Decode the lab UDP port as DNS in Wireshark if necessary; verify the display-filtered 24 queries and matching replies per capture. The emitter produces only traffic and a completion/error indication, no CSV or analysis dataset. The [reviewer guide](../lessons/dns-timing-patterns-reviewer.md) contains intended schedules and later context; keep separate initially. Preserve learner work separately from clean VM images; restart/verify after deployment.
 
-Local Linux trial collected 48 successful replies across two windows: equal query counts but contrasting gap distributions. Duplicate filename and stopped-service checks correctly refused success. Windows, the spreadsheet/Wireshark workflow, RangeOS/Contabo deployment and Security Onion ingest are not yet verified. These eight-second synthetic traffic windows are not a production baseline.
+Local Linux trial verified 48 successful UDP exchanges and contrasting arrival-log gaps; stopped-service and incomplete-window checks correctly refused success. These are server-side log checks, not packet-capture verification. Windows, actual Wireshark capture and decoding, RangeOS/Contabo deployment and Security Onion ingest remain unverified. Require the native tool as part of preflight. Do not substitute CSVs for capture work. For indexed work on a later unfamiliar case, provide a verified Security Onion import or standard-port sensor-visible traffic, not unsupported assumptions about loopback or nonstandard-port ingest.
+
 
 ## Why not just download a public dataset
 

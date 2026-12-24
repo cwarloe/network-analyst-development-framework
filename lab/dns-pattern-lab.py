@@ -3,23 +3,17 @@
 
 Requires dns-failure-lab.py beside this script and its D2.3 service running.
 Generates ordinary A lookups only, no external traffic or payload transfer.
-CSV records actual client probe observations, not captured packet timestamps.
+Capture the emitted traffic with Wireshark. No learner CSV or output dataset.
 """
 import argparse
-import csv
-from datetime import datetime, timezone
 import importlib.util
 from pathlib import Path
-import socket
 import struct
 import sys
 import time
 
 NAMES = ("portal.training.test.", "archive.training.test.", "control.training.test.")
 WINDOW_SECONDS = 8
-FIELDS = ("window", "probe_started_utc", "probe_elapsed_s", "query_name",
-          "query_type", "resolver", "port", "response_code", "answer_count",
-          "probe_duration_ms", "outcome")
 
 
 def load_fixture():
@@ -41,78 +35,50 @@ def schedule(window):
     return sorted(times)
 
 
-def observe(dns, port, name, start, window):
-    now = time.monotonic()
-    stamp = datetime.now(timezone.utc).isoformat()
-    code, answers, outcome = "", "", "no matching reply"
+def positive(dns, port, name):
     try:
         result = dns.query(port, name, dns.A)
-        if result is not None:
-            code, answers = result[:2]
-            outcome = "reply received"
     except (OSError, ValueError, struct.error):
-        outcome = "probe error"
-    return {"window": window, "probe_started_utc": stamp,
-            "probe_elapsed_s": f"{now-start:.6f}", "query_name": name,
-            "query_type": "A", "resolver": dns.HOST, "port": port,
-            "response_code": code, "answer_count": answers,
-            "probe_duration_ms": f"{(time.monotonic()-now)*1000:.3f}",
-            "outcome": outcome}
-
-
-def positive(row):
-    return row["outcome"] == "reply received" and row["response_code"] == 0 and row["answer_count"] == 1
+        return False
+    return result is not None and result[:3] == (0, 1, 0)
 
 
 def verify(dns, port):
-    start = time.monotonic()
     for name in NAMES:
-        row = observe(dns, port, name, start, "preflight")
-        if not positive(row):
+        if not positive(dns, port, name):
             raise ValueError("Expected positive A reply unavailable: " + name)
-    print("Three lab DNS controls replied; ready for timing exercise.")
+    print("Three lab DNS controls replied; ready for Wireshark capture.")
 
 
-def collect(dns, port, window, output):
-    # Exclusive create prevents silently replacing learner evidence.
-    with output.open("x", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=FIELDS)
-        writer.writeheader()
-        start = time.monotonic()
-        all_positive = True
-        for offset, name in schedule(window):
-            time.sleep(max(0, start + offset - time.monotonic()))
-            row = observe(dns, port, name, start, window)
-            writer.writerow(row)
-            handle.flush()
-            if not positive(row):
-                all_positive = False
-                break  # avoid sending additional traffic if the fixture is not ready
-        if all_positive:
-            time.sleep(max(0, start + WINDOW_SECONDS - time.monotonic()))
-    if not all_positive:
-        raise ValueError("Window incomplete; preserve the partial CSV, check the fixture, and use a new filename.")
-    print(f"Wrote 24 real client observations to {output}; planned window {WINDOW_SECONDS} seconds.")
-    print("Check measured times. This is a controlled observation window, not an operational baseline.")
+def emit(dns, port, window):
+    start = time.monotonic()
+    sent = 0
+    for offset, name in schedule(window):
+        time.sleep(max(0, start + offset - time.monotonic()))
+        sent += 1
+        if not positive(dns, port, name):
+            raise ValueError(f"Window incomplete after {sent} attempts; stop and preserve the capture, then check the fixture.")
+    time.sleep(max(0, start + WINDOW_SECONDS - time.monotonic()))
+    print("Window complete: 24 actual lookup attempts with positive replies. Stop and save the Wireshark capture.")
+    print("Analyze captured packets, not this process output.")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("verify", "collect"))
+    parser.add_argument("action", choices=("verify", "emit"))
     parser.add_argument("--port", type=int, default=1053)
     parser.add_argument("--window", choices=("reference", "comparison"))
-    parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     if not 1024 <= args.port <= 65535:
         parser.error("use the assigned unprivileged port")
-    if args.action == "collect" and (not args.window or not args.output):
-        parser.error("collect requires --window and --output")
+    if args.action == "emit" and not args.window:
+        parser.error("emit requires --window")
     try:
         dns = load_fixture()
         if args.action == "verify":
             verify(dns, args.port)
         else:
-            collect(dns, args.port, args.window, args.output)
+            emit(dns, args.port, args.window)
     except (OSError, ValueError) as exc:
         print("Pattern lab stopped: " + str(exc), file=sys.stderr)
         return 1

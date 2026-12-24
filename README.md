@@ -16,7 +16,7 @@ For live DNS protocol practice, [What actually failed? (D2.3)](lessons/dns-failu
 
 For independent troubleshooting, [Where did the request fail? (D3.1)](lessons/dns-http-troubleshooting.md) combines live DNS and HTTP checks in a [controlled loopback lab](lab/README.md#run-the-dns-and-http-troubleshooting-lab).
 
-[Same count, different behavior (D3.2)](lessons/dns-timing-patterns.md) uses two [live-generated DNS traffic windows](lab/README.md#run-the-dns-timing-pattern-lab) to distinguish observed timing from claims about intent.
+[Same count, different behavior (D3.2)](lessons/dns-timing-patterns.md) uses Wireshark to capture and analyze two [live-generated DNS traffic windows](lab/README.md#run-the-dns-timing-pattern-lab) and distinguish observed timing from claims about intent.
 
 NADF supplies the investigation packages. [Working an import](lessons/security-onion-groupby-primer.md) covers Grid, import scope, grouping, individual events and packet pivots.
 
