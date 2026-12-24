@@ -11,6 +11,7 @@ from contextlib import ExitStack
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 import shutil
+import signal
 import socket
 import ssl
 import subprocess
@@ -140,6 +141,10 @@ def verify(cert, port12, port13):
     print("Fixture readiness only; check learner's native tool and capture permissions separately.")
 
 
+def interrupt(_signum, _frame):
+    raise KeyboardInterrupt
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("action", choices=("serve", "verify"))
@@ -151,6 +156,8 @@ def main():
         p.error("Choose two distinct unprivileged ports")
     try:
         if a.action == "serve":
+            # Let normal POSIX service termination unwind the temporary key.
+            signal.signal(signal.SIGTERM, interrupt)
             serve(a.cert, a.tls12_port, a.tls13_port)
         else:
             verify(a.cert, a.tls12_port, a.tls13_port)
