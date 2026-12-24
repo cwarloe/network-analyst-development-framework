@@ -34,7 +34,7 @@ Treat the current D1/D2/D3 cmi5 packages as delivery prototypes; a Moodle launch
 | [D2.1 — When DNS answers change](lessons/dns-answer-variation.md) | Distinguish plausible answer variation from an unsupported assumption of cache behavior | Compare repeated observed replies, TTLs and returned addresses; specify what resolver evidence would discriminate caching explanations |
 | D2.2 | Independently scope and pivot indexed DNS evidence | Launch the assigned Security Onion VM, use Hunt to find a known import, group, expand and correlate a different event; record actual field names and UID where available |
 | [D2.3 — What actually failed?](lessons/dns-failure-lab.md) | Differentiate DNS failure patterns | Generate real UDP DNS traffic in a controlled local fixture; compare NXDOMAIN, NOERROR with no relevant data, SERVFAIL and no observed reply; verify a control and propose the next check |
-| D3.1 | Test a troubleshooting hypothesis | Investigate controlled evidence in Hunt, request new evidence, revise the claim and hand off |
+| [D3.1 — Where did the request fail?](lessons/dns-http-troubleshooting.md) | Test a troubleshooting hypothesis | Compare real DNS and HTTP observations in a controlled local lab, request new evidence, revise and hand off; follow with distinct multi-VM/Hunt practice when validated |
 | D3.2 | Evaluate an unusual DNS pattern in context | Establish what the available baseline shows, quantify the pattern, compare plausible benign/concerning explanations and choose a proportionate evidence request |
 | D3.3 | Independently deliver a reproducible DNS incident assessment | Launch the approved lab with an unfamiliar case, scope and analyze actual records, cite decisive evidence, submit a bounded handoff and revise after review |
 

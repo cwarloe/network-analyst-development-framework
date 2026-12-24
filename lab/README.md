@@ -56,6 +56,26 @@ On Windows use `py -3` in place of `python3` when that launcher is available. Bo
 
 Eight cases were verified locally through actual UDP request/reply traffic; duplicate bind, stopped-service detection and a separately constructed wire query were also checked. Native DNS clients, Wireshark, Windows execution and live RangeOS/Contabo provisioning still need the learner-context test. [Reviewer guide](../lessons/dns-failure-lab-reviewer.md) contains the expected fixture responses and feedback prompt; do not include it in initial learner materials.
 
+## Run the DNS and HTTP troubleshooting lab
+
+For [D3.1 — Where did the request fail?](../lessons/dns-http-troubleshooting.md), stage [dns-http-lab.py](dns-http-lab.py) and [dns-failure-lab.py](dns-failure-lab.py) together in the approved instructor/provisioning directory of a disposable VM. The runner reuses the existing DNS wire fixture with lesson-specific records and adds a small HTTP endpoint. It listens only on IPv4 loopback, UDP 1053 and TCP 18080. No normal DNS configuration, external lookup, administrator access or persistent service installation is required. Both the learner and endpoints are on the same VM. Install nothing without the applicable approval: Python 3, a DNS client and curl are prerequisites.
+
+Start the process using the approved runner or a private instructor terminal, and keep it running during the activity:
+
+```bash
+python3 dns-http-lab.py serve
+```
+
+From a separate instructor terminal:
+
+```bash
+python3 dns-http-lab.py verify
+```
+
+On Windows use `py -3` if available. If either assigned port is occupied, do not terminate another service. Choose authorized alternative high ports using `--dns-port` and `--http-port` for both commands and tell the learner. The runner binds both before announcing readiness and closes the first if the second fails. Stop with Ctrl+C. Re-run readiness after each launch/reset; preserve learner work separately. Do not include server logs and expected results in the learner view before initial submission. The [reviewer guide](../lessons/dns-http-troubleshooting-reviewer.md) lists case outcomes and the later evidence reveal.
+
+The fixture was tested on Linux with actual UDP queries and actual HTTP requests, including native curl; both endpoints were rechecked after restart. Windows, native DNS tools, RangeOS/Contabo deployment and indexed Security Onion telemetry still need local verification. The next iteration can use conventional DNS and HTTP software with separately deployed client/server/sensor VMs; this single-VM pilot establishes the diagnostic task without making infrastructure availability a prerequisite for authoring.
+
 ## Why not just download a public dataset
 
 [R004](../docs/research/R004-pcap-and-telemetry-sourcing.md) worked out which public corpora can lawfully be republished under this repository's license. The answer is: some of them, with citations. That research stands and those sources are still the right choice for lesson 07, where realistic attack traffic matters more than control.

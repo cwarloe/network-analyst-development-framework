@@ -14,6 +14,8 @@ For packet-tool practice before indexed investigations, [When DNS answers change
 
 For live DNS protocol practice, [What actually failed? (D2.3)](lessons/dns-failure-lab.md) uses a [loopback fault fixture](lab/README.md#run-the-controlled-dns-failure-lab) with real DNS queries, controlled failures and a separate instructor debrief.
 
+For independent troubleshooting, [Where did the request fail? (D3.1)](lessons/dns-http-troubleshooting.md) combines live DNS and HTTP checks in a [controlled loopback lab](lab/README.md#run-the-dns-and-http-troubleshooting-lab).
+
 NADF supplies the investigation packages. [Working an import](lessons/security-onion-groupby-primer.md) covers Grid, import scope, grouping, individual events and packet pivots.
 
 ## Learn with an AI tutor
