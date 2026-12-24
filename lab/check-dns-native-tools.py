@@ -76,8 +76,67 @@ def capture(port, window, temp):
             for name, values in times.items()}
 
 
+
+def check_http_capture():
+    """Read real transport and HTTP evidence used by the follow-on lesson."""
+    udp, tcp = free_port(socket.SOCK_DGRAM), free_port(socket.SOCK_STREAM)
+    with service("dns-http-lab.py", "D3.1 listening", "--dns-port", udp,
+                 "--http-port", tcp), tempfile.TemporaryDirectory() as d:
+        temp = Path(d)
+        cap, log = temp / "http.pcap", temp / "http.log"
+        user = run(["id", "-un"]).strip()
+        # Bounded capture: no assumptions about TCP segmentation/frame counts.
+        args = ["sudo", "-n", "timeout", "--signal=INT", "8s", "tcpdump",
+                "-i", "lo", "-n", "-U", "-s", "0", "-Z", user,
+                "-w", str(cap), f"tcp port {tcp} and host {HOST}"]
+        with log.open("wb") as f:
+            proc = subprocess.Popen(args, stdout=f, stderr=subprocess.STDOUT)
+            try:
+                deadline = time.monotonic() + 5
+                while "listening on" not in log.read_text():
+                    if proc.poll() is not None or time.monotonic() >= deadline:
+                        raise RuntimeError("HTTP capture not ready: " + log.read_text())
+                    time.sleep(.05)
+                for name, code in (("catalog", "200"), ("orders", "503")):
+                    fqdn = name + ".training.test"
+                    status = run(["curl", "--noproxy", "*", "--max-time", "3",
+                                  "--resolve", f"{fqdn}:{tcp}:{HOST}",
+                                  "-sS", "-o", "-", "-w", "\n%{http_code}",
+                                  f"http://{fqdn}:{tcp}/health"])
+                    assert status.splitlines()[-1] == code, status
+                # timeout sends SIGINT, tcpdump flushes; 124 is normal timeout.
+                assert proc.wait(timeout=10) in (0, 124), log.read_text()
+            finally:
+                if proc.poll() is None:
+                    proc.terminate()
+                    try:
+                        proc.wait(timeout=3)
+                    except subprocess.TimeoutExpired:
+                        proc.kill()
+                        proc.wait(timeout=3)
+        base = ["tshark", "-n", "-r", str(cap), "-d", f"tcp.port=={tcp},http"]
+        def rows(filt, *fields):
+            args = base + ["-Y", filt, "-T", "fields"]
+            for field in fields:
+                args += ["-e", field]
+            return [line.split("\t") for line in run(args).splitlines()]
+        requests = rows("http.request", "tcp.stream", "http.host", "http.request.method", "http.request.uri")
+        responses = rows("http.response", "tcp.stream", "http.response.code")
+        assert len(requests) == len(responses) == 2, (requests, responses)
+        code = dict(responses)
+        assert len(code) == 2
+        for stream, host, method, path in requests:
+            expected = {"catalog.training.test": "200", "orders.training.test": "503"}
+            assert method == "GET" and path == "/health"
+            assert code[stream] == expected[host.split(":")[0]], (requests, responses)
+            for flag in ("tcp.flags.syn == 1 && tcp.flags.ack == 0",
+                         "tcp.flags.syn == 1 && tcp.flags.ack == 1"):
+                assert rows(f"tcp.stream == {stream} && {flag}", "frame.number")
+        print("Native TCP/HTTP capture: both streams established; actual HTTP 200 and 503 decoded.")
+
+
 def main():
-    for tool in ("dig", "tshark", "tcpdump", "sudo"):
+    for tool in ("dig", "tshark", "tcpdump", "sudo", "curl"):
         if not shutil.which(tool):
             raise SystemExit(f"Missing required native tool: {tool}")
     port = free_port(socket.SOCK_DGRAM)
@@ -111,6 +170,7 @@ def main():
             assert max(b[name]) > 3 and min(b[name]) < .6, b[name]
             print("Native tcpdump/tshark: 24 matched exchanges per window, 8 queries per name.")
             print("Measured control gaps (seconds):", a[name], b[name])
+    check_http_capture()
 
 
 if __name__ == "__main__":
