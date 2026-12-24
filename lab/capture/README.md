@@ -69,6 +69,8 @@ Documented by Security Onion 3, not yet tested with these captures:
 
 What this project has verified is narrower: on December 3, 2026 an upload of a different DNS sample to a Security Onion 3.4.0 Import node gave searchable `zeek.dns` events at their original timestamps ([setup record](../security-onion-setup.md)). Import of these captures, and the training rules firing there, are still to be checked.
 
+Step-by-step instructions for one capture and the two training rules, with each step marked documented, recorded or inferred, are in [SECURITY-ONION-IMPORT.md](SECURITY-ONION-IMPORT.md).
+
 ## Limits
 
 The traffic is real, but the network is small and cleaner than a production one, even at level 3. Use these captures for discrimination practice and lesson evidence, not as a stand-in for an enterprise baseline. They were captured on local containers, not RangeOS; a range may differ in timing and ICMP handling.
