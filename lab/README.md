@@ -76,6 +76,33 @@ On Windows use `py -3` if available. If either assigned port is occupied, do not
 
 The fixture was tested on Linux with actual UDP queries and actual HTTP requests, including native curl; both endpoints were rechecked after restart. Windows, native DNS tools, RangeOS/Contabo deployment and indexed Security Onion telemetry still need local verification. The next iteration can use conventional DNS and HTTP software with separately deployed client/server/sensor VMs; this single-VM pilot establishes the diagnostic task without making infrastructure availability a prerequisite for authoring.
 
+## Run the DNS timing pattern lab
+
+For [D3.2 — Same count, different behavior](../lessons/dns-timing-patterns.md), stage [dns-pattern-lab.py](dns-pattern-lab.py) and [dns-failure-lab.py](dns-failure-lab.py) together on the approved disposable analyst VM. The learner needs Python 3, a writable work folder and a spreadsheet or approved CSV analysis tool. Reuse the D2.3 DNS fixture on 127.0.0.1, UDP 1053. It answers ordinary A queries for the three reserved lab names. Do not configure the guest's actual DNS or connect to production services. Each successful workload generates 24 queries over approximately eight seconds, with fixed bounded schedules; no arbitrary target, high-volume traffic or external requests.
+
+In an instructor/provisioning terminal, start the D2.3 fixture (not the D3.1 profile):
+
+```bash
+python3 dns-failure-lab.py serve
+```
+
+Verify the three positive control replies:
+
+```bash
+python3 dns-pattern-lab.py verify
+```
+
+As the learner, in the assigned work directory with the client files available:
+
+```bash
+python3 dns-pattern-lab.py collect --window reference --output reference.csv
+python3 dns-pattern-lab.py collect --window comparison --output comparison.csv
+```
+
+Use `py -3` on Windows if available. If another approved port is assigned, supply `--port` to all three commands. The collector creates files exclusively, stops and preserves partial output if a positive reply is unavailable, and never overwrites learner work. The CSV records measured client start times and actual response information, not packet-capture frames or indexed telemetry. Optional Wireshark capture can corroborate traffic with the proper loopback interface and decode for UDP 1053. The [reviewer guide](../lessons/dns-timing-patterns-reviewer.md) contains intended schedules and the later context reveal; keep it separate initially. Capture work separately from clean VM images and restart/verify after deployment.
+
+Local Linux trial collected 48 successful replies across two windows: equal query counts but contrasting gap distributions. Duplicate filename and stopped-service checks correctly refused success. Windows, the spreadsheet/Wireshark workflow, RangeOS/Contabo deployment and Security Onion ingest are not yet verified. These eight-second synthetic traffic windows are not a production baseline.
+
 ## Why not just download a public dataset
 
 [R004](../docs/research/R004-pcap-and-telemetry-sourcing.md) worked out which public corpora can lawfully be republished under this repository's license. The answer is: some of them, with citations. That research stands and those sources are still the right choice for lesson 07, where realistic attack traffic matters more than control.
