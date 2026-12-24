@@ -25,6 +25,8 @@
 
 Live 3.4.0 ingestion for this capture is pending verification. Use the worked values below to compare with what you observe, and keep packet and indexed evidence distinct.
 
+For the VM-first pilot, use [D2.1 — When DNS answers change](dns-answer-variation.md). It distinguishes observed address/TTL variation from possible explanations: this capture alone does not identify cache instances, prove anycast/steering as the mechanism, establish malicious manipulation or prove that the answers were legitimate.
+
 ## Why this lesson exists
 
 This is the first lesson where you build an expectation rather than read an event, and it is deliberately placed before anything about threats.
@@ -93,9 +95,9 @@ Two records, not one. The first says *that name is really this other name*. The 
 
 Three things are worth extracting from four lines of output:
 
-**The answer has a shelf life.** TTL 60 is not decoration. It is the origin telling every resolver on earth how long this answer may be reused. Sixty seconds is short, and short is a design choice: it means the operator intends to be able to move this service quickly.
+**The answer has a shelf life.** TTL 60 is not decoration. It is the origin telling every resolver on earth how long this answer may be reused. Sixty seconds is a short advertised reuse interval. It permits frequent refresh, but the trace does not establish the operator's intent.
 
-**The two records expire at different rates.** The alias is good for an hour; the address is good for a minute. That asymmetry is the normal shape of a service that stays at the same name while moving between machines. When you see it, you are looking at infrastructure designed to change.
+**The two records expire at different rates.** The alias is good for an hour; the address is good for a minute. That asymmetry is compatible with a stable alias pointing to changing addresses; it does not identify the infrastructure design or establish legitimacy.
 
 **Nothing here tells you the client connected.** A DNS answer is a question answered, not a connection made. Lesson 02's capture would tell you that. This one cannot, and conflating the two is one of the most common errors in DNS-based reporting.
 
@@ -116,8 +118,8 @@ github.com        type A,     ttl 60     -> 140.82.113.3
 
 Three critical facts visible in four lines:
 
-1. **The answer has a short shelf life:** `TTL 60` is not decoration. It is the origin operator saying: *you may only reuse this address for 60 seconds because we steer traffic actively across server pools.*
-2. **Asymmetrical Expiration:** The alias (`CNAME`) is good for an hour (3,600s); the physical server address (`A`) is good for 60 seconds. This is the normal signature of cloud-native infrastructure designed to flex.
+1. **The answer has a short shelf life:** `TTL 60` is not decoration. The observed record advertises a 60-second reuse interval; the reason for that interval is not established by this packet.
+2. **Asymmetrical Expiration:** The alias (`CNAME`) is good for an hour (3,600s); the physical server address (`A`) is good for 60 seconds. This is compatible with infrastructure that can change addresses while retaining a stable alias.
 3. **Lookup != Connection:** Receiving a DNS answer proves a name resolved. It does **not** prove the client ever connected. Conflating DNS lookups with established connections is one of the most pervasive false-alarm drivers in security reporting.
 
 ---
@@ -143,7 +145,7 @@ frame 14  (t=5.529s)   github.com  A  ttl 60    -> 140.82.112.4
 
 * **Observation 1: The IP address changed in 5 seconds!**  
   * **Feedback:** A junior analyst's reflex: *"DNS Cache Poisoning / Fast Fluxing Attack!"*  
-  * **The Heuristic:** Completely false alarm. Major cloud providers balance load across anycast clusters. **Address instability is the expected normal behavior for high-scale public CDNs.**
+  * **The Heuristic:** Address variation alone is insufficient to establish an attack. Load balancing and different resolver cache states are plausible explanations; this capture does not identify the mechanism or prove legitimacy.
 
 ```
 frame 4   (t=0.434s)   en.wikipedia.org  CNAME  ttl 11342
@@ -152,7 +154,7 @@ frame 16  (t=5.849s)   en.wikipedia.org  CNAME  ttl 15928
 
 * **Observation 2: The TTL ran backwards (went up by 4,500s)!**  
   * **Feedback:** An alert rule flags this as *"DNS Header Manipulation."*  
-  * **The Heuristic:** In anycast resolver networks (like `1.1.1.1`), successive queries are routed to different physical resolver nodes. Node A cached the record 30 minutes ago; Node B cached it 5 minutes ago. There is no single universal countdown timer.
+  * **The Heuristic:** Refresh or different resolver cache instances could explain this increase. The endpoint IP does not identify a cache instance, and the packets do not show cache internals. The simple same-unrefreshed-cache countdown prediction needs revision.
 
 ---
 
@@ -220,19 +222,19 @@ Apply this method to Frames 5–12 in `assets/pcaps/03-dns.pcap` (covering `www.
 Draft a 1-Page Environment Baseline answering all six prompts below. Use the capture to ground every claim:
 
 1. **The `NOERROR` / Zero Answers Trap:** Inspect Frame 12. The response flag is `NOERROR`, but `Answer RRs: 0`. Explain why querying `dns.response.code: NOERROR` in a SIEM will falsely report this as a successful resolution.
-2. **The 8-Second Steering Chain:** Inspect the 8-record chain for `outlook.office365.com` (Frames 9–10). Why does an 8-second TTL prove active routing rather than malicious fluxing?
-3. **What is the observed range of TTLs, and what does the spread tell you?** The capture holds values from 8 seconds to 15,928. Explain what a very short TTL and a very long TTL each imply about the service behind the name.
+2. **The 8-Second Steering Chain:** Inspect the 8-record chain for `outlook.office365.com` (Frames 9–10). What does an 8-second TTL permit, and what independent evidence would distinguish ordinary service steering from concerning behavior?
+3. **What is the observed range of TTLs, and what does the spread tell you?** The answer records include values from 8 seconds to 15,928. Explain how short and long TTLs affect potential cache reuse, and why they do not establish the service's intent.
 4. **Which records would you expect to be stable over a day, and which would you expect to change?** Cover: the queried name, the CNAME target, the A record, the number of A records, and the TTL.
-5. **Write three detection rules that this clean capture proves would be noisy**, and for each, name the frames that would trigger it falsely.
+5. **Write three proposed detection rules that would flag behavior in this capture without distinguishing benign from concerning explanations**, and for each, name the frames that would trigger it falsely.
 6. **The Conn.log Bridge:** Identify which specific log file and field in Zeek/Security Onion must be checked before you can report that a DNS query resulted in actual data transfer. State what a DNS log cannot tell you about whether a connection occurred.
 
 ## Reviewing your own work
 
 - Every claim in your baseline: which frame supports it? A baseline built on what you already believed about DNS is not a baseline, it is a memory.
-- Did you write "the address changed, which is suspicious" anywhere? Frames 2 and 14 say otherwise. Did you write "the address changed, which is normal for this kind of service"? Then say which kinds, and how you would tell the difference.
+- Did you write "the address changed, which is suspicious" anywhere? Frames 2 and 14 show a changed address, not proof of either harm or safety. Did you write "the address changed, which is normal for this kind of service"? Then say which kinds, and how you would tell the difference.
 - For question 4, are your three noisy detections actually distinct, or three phrasings of the same one?
 - Did you claim anywhere that a lookup means a connection? Go back and check. It is the easiest error in this lesson to make and the hardest to notice.
-- Eight seconds and 15,928 seconds are both normal in this one capture. Does your baseline accommodate both, or did you write a rule that one of them breaks?
+- Eight seconds and 15,928 seconds are both observed in this one capture. Does your baseline accommodate both, or did you write a rule that one of them breaks?
 - Would this baseline still be useful in three months? If it depends on specific addresses, no. If it describes shapes and relationships, probably.
 
 ---

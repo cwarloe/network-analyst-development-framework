@@ -10,6 +10,8 @@ Training material for network analysts working in cyber defense. It teaches the 
 
 Use a real Security Onion installation for hands-on indexed investigations. An authorized workplace training lab, a local x86-64 VM, or a personally rented cloud VM can provide it. If you need a lab, follow the [verified Security Onion Import setup](lab/security-onion-setup.md). The Contabo trial ran Security Onion 3.4.0 and confirmed browser login, PCAP import, and searchable DNS events in Hunt. Keep training data separate from production. See the [capture lab](lab/README.md) for practice data.
 
+For packet-tool practice before indexed investigations, [When DNS answers change (D2.1)](lessons/dns-answer-variation.md) uses the staged DNS capture, with worked, guided and independent practice and a separate [instructor guide](lessons/dns-answer-variation-reviewer.md).
+
 NADF supplies the investigation packages. [Working an import](lessons/security-onion-groupby-primer.md) covers Grid, import scope, grouping, individual events and packet pivots.
 
 ## Learn with an AI tutor
