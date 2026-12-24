@@ -1,0 +1,13 @@
+# Managed by NADF nadf_dns_fault (blocked-path). Reapplies the drop rule at boot.
+[Unit]
+Description=NADF DNS range fault: drop resolver traffic to the authoritative server
+Before=unbound.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/nadf/nadf-dns-fault.nft
+ExecStop=/usr/sbin/nft delete table inet nadf_dns_fault
+
+[Install]
+WantedBy=multi-user.target

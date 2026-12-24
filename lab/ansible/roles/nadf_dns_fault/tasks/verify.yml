@@ -1,0 +1,65 @@
+---
+# Read-only readiness check for the DNS range, aware of the selected case.
+# Expected statuses are what a real resolver returned on the test range;
+# a learner's tool may word them differently. Where a name is expected to
+# fail, either SERVFAIL or no reply counts: Unbound answers SERVFAIL once it
+# has marked the server unresponsive, and gives no reply while it is still
+# retrying or probing that server again.
+- name: Set the expected outcome for this case
+  ansible.builtin.set_fact:
+    nadf_dns_expect: "{{ nadf_dns_expectations[nadf_dns_fault | default('none')] }}"
+  vars:
+    nadf_dns_expectations:
+      none:            {portal: NOERROR, branch: NOERROR, named: active}
+      missing-record:  {portal: NOERROR, branch: NOERROR, named: active}
+      auth-down:       {portal: SERVFAIL, branch: SERVFAIL, named: inactive}
+      blocked-path:    {portal: SERVFAIL, branch: SERVFAIL, named: active}
+      lame-delegation: {portal: NOERROR, branch: SERVFAIL, named: active}
+
+- name: Check BIND state on the authoritative server
+  ansible.builtin.command: systemctl is-active named
+  register: nadf_dns_named
+  changed_when: false
+  failed_when: nadf_dns_named.stdout != nadf_dns_expect.named
+  when: "nadf_dns_node == 'auth'"
+
+- name: Check the capture is running on the resolver host
+  ansible.builtin.command: systemctl is-active nadf-dns-capture unbound
+  changed_when: false
+  when: "nadf_dns_node == 'resolver'"
+
+- name: Ask the resolver from the workstation
+  ansible.builtin.shell: >-
+    set -o pipefail;
+    dig @{{ nadf_dns_hosts.resolver }} +time=5 +tries=1 +noall +comments {{ item.name }}.{{ nadf_dns_zone | default('corp.test') }}. A
+    | sed -n 's/.*status: \([A-Z]*\).*/\1/p'
+  args:
+    executable: /bin/bash
+  register: nadf_dns_status
+  changed_when: false
+  # Other machines may still be starting, so retry; fail if the answer never matches.
+  failed_when: nadf_dns_status.stdout not in nadf_dns_accept[item.expect]
+  until: nadf_dns_status.stdout in nadf_dns_accept[item.expect]
+  retries: "{{ nadf_dns_verify_retries | default(4) }}"
+  delay: 15
+  loop:
+    - {name: portal, expect: "{{ nadf_dns_expect.portal }}"}
+    - {name: app.branch, expect: "{{ nadf_dns_expect.branch }}"}
+    - {name: inventroy, expect: "{{ 'NXDOMAIN' if nadf_dns_expect.portal == 'NOERROR' else 'SERVFAIL' }}"}
+  vars:
+    nadf_dns_accept: {NOERROR: [NOERROR], NXDOMAIN: [NXDOMAIN], SERVFAIL: [SERVFAIL, ""]}
+  loop_control:
+    label: "{{ item.name }} -> {{ item.expect }}"
+  when: "nadf_dns_node == 'client'"
+
+- name: Confirm the resolver refuses names outside the range
+  ansible.builtin.shell: >-
+    set -o pipefail;
+    dig @{{ nadf_dns_hosts.resolver }} +time=3 +tries=1 +noall +comments example.com. A
+    | sed -n 's/.*status: \([A-Z]*\).*/\1/p'
+  args:
+    executable: /bin/bash
+  register: nadf_dns_outside
+  changed_when: false
+  failed_when: nadf_dns_outside.stdout != 'REFUSED'
+  when: "nadf_dns_node == 'client'"

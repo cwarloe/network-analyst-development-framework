@@ -6,6 +6,7 @@ Two labs are packaged:
 |---|---|
 | `dns-seed` | The lesson 03 capture `03-dns.pcap` in `/srv/nadf/DNS-Lab`, for Wireshark. |
 | `dns-failure-lab` | The D2.3 DNS fault fixture, running as a loopback-only service on UDP `127.0.0.1:1053`. The learner queries it with `dig` (or `nslookup`). |
+| `dns-range` | Three VMs: an authoritative DNS server, a caching resolver with a DNS packet capture, and a workstation making ordinary lookups, with five switchable cases. See "DNS range" below. |
 
 **Status.** Routes, field names and required fields come from By Light's published v0.28.0 API specification. The Ansible roles and the D2.3 cloud-init file were tested on a disposable Ubuntu 24.04 systemd test machine, not on a range: clean install, second run changes nothing, service restart, crash recovery, reboot, a fresh machine started from a saved disk, the learner's own `dig` for all seven lesson queries, and the source hidden from the learner. Nothing here has been run against RangeOS itself. Work on copies you can throw away, never on a shared scenario or VM specification. Windows learner VMs are not covered by these files; use the manual steps in `lab/README.md` there.
 
@@ -138,16 +139,32 @@ Each is a write on your range. `<rangeId>`, `<scenarioId>` and `<rangeVmId>` com
 
 ## RapidCMI5 and Moodle (D2.3)
 
-The repository's `D2.3 RapidCMI5 package` workflow builds `nadf-d2-3-dns-failure-lab-cmi5.zip` with By Light's public v0.28.0 builder: one AU with five slides (task, worked example, guided practice, independent investigation, submit your handoff). It has no quiz and no scenario attached.
+The repository's `D2.3 RapidCMI5 package` workflow builds `nadf-d2-3-dns-failure-lab-cmi5.zip` with By Light's public v0.28.0 builder, and keeps it as a 30-day download on the workflow run. The first build passed its checks: one course, one AU with move-on `CompletedOrPassed`, about 6 MB, no reviewer material. The AU has five slides (task, worked example, guided practice, independent investigation, submit your handoff). It has no quiz and no scenario attached.
 
 1. **Content check in a test Moodle course.** Add the ZIP as a cmi5 activity (`mod_cmi5`) and launch it as a test learner. Record the Moodle release and the installed versions of `mod_cmi5`, `local_rapidcmi5` and `local_rangeos`.
 2. **Handoff activity.** Add a Moodle Assignment beside it for the incident handoff. The reviewer adds the server-side observation as feedback, and the learner submits a revision. Keep the first submission. This is the D2.3 evidence; cmi5 completion is not.
 3. **Attach the scenario, inside your environment only.** Either open the course in the connected RapidCMI5 editor, add a Scenario activity (Individual Training) with your test scenario and Publish Course, or copy `cmi5-course/course_meta.local.example.yaml` to `course_meta.local.yaml`, fill in the scenario UUID and name, and build with the builder there using `--course-meta course_meta.local.yaml`. The builder docs say `scenarioOverride` adds a scenario slide to every AU. The editor's Publish Course also tries to register the AU-to-scenario mapping; the builder's own options for that are `--apply-au-mappings` and `--generate-tf`. Never commit the filled file.
 4. **Learner run.** With a fresh test registration, check the learner reaches the scenario's VM, runs the lesson queries, returns to the module and submits the handoff in the assignment. Then restore the VM and check the next registration starts clean.
 
+## DNS range (three VMs)
+
+The range needs three Ubuntu 24.04 VMs on one isolated network: `auth`, `resolver` and `client`. Their images need `python3`, and either a package mirror or `bind9`, `unbound`, `tcpdump`, `nftables` and `bind9-dnsutils` already installed (then set `nadf_dns_apt_update` to `false`). The service names in the zone (`portal`, `files` and so on) point at one address you choose, `web`; nothing has to answer there for DNS practice.
+
+**Option 1. Run Ansible from a range machine (tested shape).** Give one VM on the range Ansible and SSH access to the three, copy `lab/ansible/inventories/dns-range.example.ini`, fill in the addresses, and run `lab/ansible/dns-range.yml` as in `lab/README.md`. This is the same playbook the local test ran.
+
+**Option 2. RangeOS playbook resources.** The `dns-range` folder has five role archives under `roles/` and one playbook body per VM: `ansible-playbook-auth.json`, `ansible-playbook-resolver.json`, `ansible-playbook-client.json`.
+
+1. Upload each role archive as in Path B step 1. The five roles are `nadf_dns_authoritative`, `nadf_dns_resolver`, `nadf_dns_sensor`, `nadf_dns_client` and `nadf_dns_fault`. They have no variable schema file; leave that field empty or paste `{"type": "object"}`.
+2. In each playbook body, replace the role UUID placeholders, the VM specification UUID, and the address placeholders: `REPLACE_WITH_RANGE_CIDR` (the range network, such as `10.20.0.0/24`), `REPLACE_WITH_AUTH_IP`, `REPLACE_WITH_RESOLVER_IP`, `REPLACE_WITH_SERVICE_IP` (`web`) and `REPLACE_WITH_CLIENT_IP` (used only by the lame-delegation case). In the resolver body, replace `REPLACE_WITH_ANALYST_ACCOUNT` with the account that will read the captures; the role creates it if it does not exist.
+3. Create the three playbooks and add them to the test package with the three VM specifications. The workstation's readiness check waits up to a minute for the other two; if RangeOS provisions the client long before the servers are up, it may report not ready. Rerun its playbook once the other two are ready.
+4. To change the case, change `nadf_dns_fault` in all three playbooks to the same value and reapply them, or use Option 1 with `-e nadf_dns_fault=<case>`.
+
+Verify, as the analyst on the resolver VM: `ls /var/lib/nadf/pcap` shows capture files and `tcpdump -nr <newest file> | head` shows the workstation's lookups. From the client VM, `dig @<resolver> portal.corp.test A` should give NOERROR in the `none` case. The [case table](../dns-range-cases.md) lists what each case returned on the test range.
+
 ## Not yet known
 
 - Whether RangeOS runs the playbook before or after cloud-init, and as which user.
 - Which archive format the role upload accepts.
 - Whether a snapshot can be used outside the deployment it was taken in, and whether an exported image boots as-is.
-- Whether `scenarioOverride` alone links the AU to a deployable scenario, or the AU mapping is also needed.
+- Whether `scenarioOverride` alone links the AU to a deployable scenario, or the AU mapping is also needed. The builder does accept it: with a placeholder UUID it added a scenario slide (a `:::scenario` block holding the UUID and name) to the AU.
+- In what order RangeOS provisions the three DNS range VMs, and whether its network passes ICMP the way the test containers did.

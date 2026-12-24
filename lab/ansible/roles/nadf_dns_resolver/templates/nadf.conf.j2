@@ -1,0 +1,30 @@
+# Managed by NADF nadf_dns_resolver. Caching resolver for the isolated range:
+# answers lab clients, sends corp.test to the lab's authoritative server and
+# refuses every other name, so nothing leaves the range.
+server:
+    # Bind to named addresses, not 0.0.0.0: Ubuntu's systemd-resolved stub
+    # already holds 127.0.0.53:53.
+    interface: 127.0.0.1
+    interface: {{ nadf_dns_hosts.resolver }}
+    ip-freebind: yes
+    access-control: 0.0.0.0/0 refuse
+    access-control: 127.0.0.0/8 allow
+    access-control: {{ nadf_dns_lab_cidr }} allow
+    do-ip6: no
+    do-not-query-localhost: yes
+    module-config: "iterator"
+    local-zone: "." refuse
+    local-zone: "{{ nadf_dns_zone }}." transparent
+    domain-insecure: "{{ nadf_dns_zone }}."
+    private-domain: "{{ nadf_dns_zone }}."
+    cache-max-negative-ttl: 60
+    log-queries: yes
+    log-replies: yes
+    log-servfail: yes
+    logfile: "/var/log/unbound/unbound.log"
+    use-syslog: no
+    verbosity: 1
+
+stub-zone:
+    name: "{{ nadf_dns_zone }}."
+    stub-addr: {{ nadf_dns_hosts.auth }}

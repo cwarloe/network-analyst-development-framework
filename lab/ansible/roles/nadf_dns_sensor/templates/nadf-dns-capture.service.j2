@@ -1,0 +1,16 @@
+# Managed by NADF nadf_dns_sensor. Rolling DNS capture for analyst practice.
+[Unit]
+Description=NADF rolling DNS packet capture
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/tcpdump -n -U -i {{ nadf_dns_sensor_interface }} -s 0 -Z nadf-capture \
+  -G {{ nadf_dns_sensor_rotate_seconds }} -W {{ nadf_dns_sensor_files }} \
+  -w {{ nadf_dns_sensor_dir }}/dns-%%Y%%m%%dT%%H%%M%%S.pcap port 53 or icmp
+UMask=0027
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

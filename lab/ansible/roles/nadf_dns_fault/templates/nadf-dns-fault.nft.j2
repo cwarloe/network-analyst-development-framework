@@ -1,0 +1,11 @@
+# Managed by NADF nadf_dns_fault (blocked-path). Removed when the fault is none.
+# The first two lines make reloading this file replace the table, not add to it.
+table inet nadf_dns_fault {}
+delete table inet nadf_dns_fault
+table inet nadf_dns_fault {
+    chain output {
+        type filter hook output priority 0; policy accept;
+        ip daddr {{ nadf_dns_hosts.auth }} udp dport 53 drop
+        ip daddr {{ nadf_dns_hosts.auth }} tcp dport 53 drop
+    }
+}

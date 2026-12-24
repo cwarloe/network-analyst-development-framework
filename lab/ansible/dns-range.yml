@@ -1,0 +1,43 @@
+---
+# NADF isolated DNS range: an authoritative server, a caching resolver with a
+# rolling DNS capture, and a workstation that makes ordinary lookups. Set
+# nadf_dns_fault to choose the case (see roles/nadf_dns_fault/defaults/main.yml).
+#   ansible-playbook -i <approved inventory> lab/ansible/dns-range.yml -e nadf_dns_fault=none
+# Readiness check (changes nothing):  add --tags verify
+# Use only on authorized, isolated, disposable range VMs. Installs packages.
+- name: Authoritative server
+  hosts: auth
+  become: true
+  roles: [nadf_dns_authoritative]
+  tags: [build]
+
+- name: Resolver and DNS capture
+  hosts: resolver
+  become: true
+  roles: [nadf_dns_resolver, nadf_dns_sensor]
+  tags: [build]
+
+- name: Workstation
+  hosts: client
+  become: true
+  roles: [nadf_dns_client]
+  tags: [build]
+
+- name: Selected case
+  hosts: all
+  become: true
+  roles: [nadf_dns_fault]
+  tags: [build]
+
+- name: Readiness only
+  hosts: all
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Check the range for the selected case
+      ansible.builtin.include_role:
+        name: nadf_dns_fault
+        tasks_from: verify
+        apply:
+          tags: [verify]
+      tags: [never, verify]

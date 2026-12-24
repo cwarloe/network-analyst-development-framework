@@ -1,0 +1,25 @@
+; Managed by NADF nadf_dns_authoritative. Synthetic training zone.
+$TTL 300
+@   IN SOA ns1.{{ nadf_dns_zone }}. hostmaster.{{ nadf_dns_zone }}. ( {{ nadf_dns_zone_serial }} 3600 600 86400 60 )
+    IN NS  ns1.{{ nadf_dns_zone }}.
+    IN MX  10 mail.{{ nadf_dns_zone }}.
+ns1         IN A {{ nadf_dns_hosts.auth }}
+resolver    IN A {{ nadf_dns_hosts.resolver }}
+{% for name, target in nadf_dns_records.items() %}
+{{ '%-11s' | format(name) }} IN A {{ nadf_dns_hosts[target] | default(target) }}
+{% endfor %}
+{% for name, address in nadf_dns_aaaa_records.items() %}
+{{ '%-11s' | format(name) }} IN AAAA {{ address }}
+{% endfor %}
+{% for name, target in nadf_dns_cnames.items() %}
+{{ '%-11s' | format(name) }} IN CNAME {{ target }}
+{% endfor %}
+_ldap._tcp  IN SRV 0 100 389 files.{{ nadf_dns_zone }}.
+{% if nadf_dns_fault | default('none') == 'lame-delegation' %}
+; Fault lame-delegation: branch is handed to a server that does not answer.
+branch      IN NS ns-branch.{{ nadf_dns_zone }}.
+ns-branch   IN A {{ nadf_dns_hosts.lame_target }}
+{% else %}
+branch      IN A {{ nadf_dns_hosts.web }}
+app.branch  IN A {{ nadf_dns_hosts.web }}
+{% endif %}

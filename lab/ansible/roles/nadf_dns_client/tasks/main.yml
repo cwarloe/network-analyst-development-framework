@@ -1,0 +1,54 @@
+---
+# Lab workstation that generates ordinary lookups against the lab resolver.
+- name: Install DNS tools
+  ansible.builtin.apt:
+    name: [bind9-dnsutils]
+    state: present
+    update_cache: "{{ nadf_dns_apt_update | default(true) }}"
+    cache_valid_time: 86400
+
+- name: Create the script folder
+  ansible.builtin.file:
+    path: /usr/local/libexec
+    state: directory
+    mode: "0755"
+
+- name: Install the lookup script
+  ansible.builtin.template:
+    src: lookups.sh.j2
+    dest: /usr/local/libexec/nadf-dns-lookups
+    mode: "0755"
+
+- name: Install the lookup service and timer
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: "0644"
+  loop: [nadf-dns-lookups.service, nadf-dns-lookups.timer]
+
+- name: Start the lookup timer
+  ansible.builtin.systemd_service:
+    name: nadf-dns-lookups.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Point the system resolver at the lab resolver
+  when: nadf_dns_client_set_system_resolver | bool
+  block:
+    - name: Write the systemd-resolved drop-in
+      ansible.builtin.copy:
+        dest: /etc/systemd/resolved.conf.d/nadf.conf
+        mode: "0644"
+        content: |
+          # Managed by NADF nadf_dns_client.
+          [Resolve]
+          DNS={{ nadf_dns_hosts.resolver }}
+          Domains=~{{ nadf_dns_zone }}
+      register: nadf_dns_client_resolved
+
+    - name: Restart systemd-resolved
+      ansible.builtin.systemd_service:
+        name: systemd-resolved
+        state: restarted
+      when: nadf_dns_client_resolved.changed

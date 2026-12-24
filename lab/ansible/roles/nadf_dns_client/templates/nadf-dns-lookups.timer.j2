@@ -1,0 +1,10 @@
+[Unit]
+Description=NADF background DNS lookups every {{ nadf_dns_client_interval }} s
+
+[Timer]
+OnBootSec=20
+OnUnitActiveSec={{ nadf_dns_client_interval }}
+AccuracySec=1
+
+[Install]
+WantedBy=timers.target

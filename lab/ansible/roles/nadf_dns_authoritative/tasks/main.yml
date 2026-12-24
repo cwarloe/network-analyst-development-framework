@@ -1,0 +1,52 @@
+---
+# Authoritative BIND9 for the synthetic zone, on an authorized isolated range VM.
+- name: Install BIND9
+  ansible.builtin.apt:
+    name: [bind9, bind9-dnsutils]
+    state: present
+    update_cache: "{{ nadf_dns_apt_update | default(true) }}"
+    cache_valid_time: 86400
+
+- name: Create zone and log folders
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: bind
+    mode: "0750"
+  loop:
+    - {path: /etc/bind/nadf, owner: root}
+    - {path: /var/log/named, owner: bind}
+
+- name: Write BIND configuration and zone
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    owner: root
+    group: bind
+    mode: "0640"
+    validate: "{{ item.validate }}"
+  loop:
+    - {src: named.conf.options.j2, dest: /etc/bind/named.conf.options, validate: "named-checkconf %s"}
+    - {src: named.conf.local.j2, dest: /etc/bind/named.conf.local, validate: "named-checkconf %s"}
+    - {src: zone.j2, dest: "/etc/bind/nadf/db.{{ nadf_dns_zone }}", validate: "named-checkzone {{ nadf_dns_zone }} %s"}
+  notify: Reload BIND
+
+- name: Start BIND
+  ansible.builtin.systemd_service:
+    name: named
+    enabled: true
+    state: started
+
+- name: Apply configuration changes now
+  ansible.builtin.meta: flush_handlers
+
+- name: Check the zone answers locally
+  ansible.builtin.command:
+    argv: [dig, "@127.0.0.1", +short, +time=2, +tries=2, "portal.{{ nadf_dns_zone }}", A]
+  register: nadf_dns_auth_check
+  changed_when: false
+  until: nadf_dns_auth_check.stdout == nadf_dns_hosts.web
+  retries: 5
+  delay: 2
+  when: nadf_dns_fault | default('none') != 'auth-down'

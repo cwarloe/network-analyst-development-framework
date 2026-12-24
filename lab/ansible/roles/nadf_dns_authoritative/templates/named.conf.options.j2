@@ -1,0 +1,16 @@
+// Managed by NADF nadf_dns_authoritative. Authoritative only: no recursion.
+options {
+    directory "/var/cache/bind";
+    recursion no;
+    allow-query { {{ nadf_dns_lab_cidr }}; 127.0.0.1; };
+    allow-transfer { none; };
+    listen-on { any; };
+    listen-on-v6 { none; };
+    dnssec-validation no;
+    version none;
+    querylog yes;
+};
+logging {
+    channel nadf_queries { file "/var/log/named/queries.log" versions 5 size 10m; print-time yes; };
+    category queries { nadf_queries; };
+};

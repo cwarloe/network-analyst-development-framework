@@ -1,0 +1,11 @@
+---
+# Packet capture of DNS (and ICMP, which shows unreachable servers) on the host it runs on (normally the resolver, which
+# sees both client queries and its own queries to the authoritative server).
+nadf_dns_sensor_interface: any
+nadf_dns_sensor_dir: /var/lib/nadf/pcap
+# Group whose members (the analyst accounts) may read the captures.
+nadf_dns_sensor_group: nadf-analyst
+nadf_dns_sensor_analysts: []
+# One file per rotation period, keeping this many files (24 x 300 s = 2 hours).
+nadf_dns_sensor_rotate_seconds: 300
+nadf_dns_sensor_files: 24

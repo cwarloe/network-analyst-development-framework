@@ -70,6 +70,18 @@ class BuildTests(unittest.TestCase):
         self.assertIn("ExecStart=/usr/bin/python3 -I /opt/nadf/dns-failure-lab/dns-failure-lab.py serve --port 1053", cloud)
         self.assertNotIn("{{", cloud)
 
+    def test_dns_range(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            names = mod.build_range(Path(tmp))
+            self.assertEqual(len([n for n in names if n.endswith(".tar.gz")]), len(mod.RANGE_ROLES))
+            for node, roles in mod.RANGE_NODES.items():
+                body = json.loads((Path(tmp) / "dns-range" / f"ansible-playbook-{node}.json").read_text())
+                self.assertEqual(len(body["roleDetails"]), len(roles))
+                fault = body["roleDetails"][-1]["roleVariables"]
+                self.assertEqual(fault["nadf_dns_node"], node)
+            with tarfile.open(Path(tmp) / "dns-range" / "roles" / "nadf_dns_fault.tar.gz") as tar:
+                self.assertIn("nadf_dns_fault/tasks/verify.yml", tar.getnames())
+
     def test_reproducible(self):
         with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
             mod.build(Path(a)); mod.build(Path(b))

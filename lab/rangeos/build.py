@@ -9,7 +9,9 @@ For each lab, writes a folder with:
   role-variables-schema.json    JSON Schema for the role upload's variable schema
   ansible-playbook-create.json  Playbook body; replace the two placeholders
   cloud-init.yaml               Alternative: NoCloud userData for a VM specification
-and, for labs with a lesson, cmi5-course/: RapidCMI5 MkDocs source for the
+The dns-range folder holds one archive per role and one playbook body per VM
+(auth, resolver, client), since its roles carry no payload.
+For labs with a lesson, cmi5-course/: RapidCMI5 MkDocs source for the
 learner exercise (one AU, no quiz), generated from the lesson so it cannot drift.
 Routes and fields follow the public v0.28.0 API contract only; verify them on
 a test range before relying on them.
@@ -242,9 +244,63 @@ def cmi5_course(lab, folder):
         ""]))
 
 
+# The multi-VM DNS range: several payload-free roles, one playbook per VM.
+RANGE_ROLES = ["nadf_dns_authoritative", "nadf_dns_resolver", "nadf_dns_sensor",
+               "nadf_dns_client", "nadf_dns_fault"]
+RANGE_NODES = {
+    "auth": ["nadf_dns_authoritative", "nadf_dns_fault"],
+    "resolver": ["nadf_dns_resolver", "nadf_dns_sensor", "nadf_dns_fault"],
+    "client": ["nadf_dns_client", "nadf_dns_fault"],
+}
+RANGE_VARS = {
+    "nadf_dns_lab_cidr": "REPLACE_WITH_RANGE_CIDR",
+    "nadf_dns_hosts": {"auth": "REPLACE_WITH_AUTH_IP", "resolver": "REPLACE_WITH_RESOLVER_IP",
+                       "web": "REPLACE_WITH_SERVICE_IP", "lame_target": "REPLACE_WITH_CLIENT_IP"},
+    "nadf_dns_fault": "none",
+}
+
+
+def plain_role_archive(role):
+    raw = io.BytesIO()
+    with tarfile.open(fileobj=raw, mode="w", format=tarfile.USTAR_FORMAT) as tar:
+        for path in sorted(p for p in (ROLES / role).rglob("*") if p.is_file()):
+            if "__pycache__" in path.parts:
+                continue
+            tar_add(tar, role + "/" + path.relative_to(ROLES / role).as_posix(), path.read_bytes())
+    out = io.BytesIO()
+    with gzip.GzipFile(fileobj=out, mode="wb", mtime=0) as gz:
+        gz.write(raw.getvalue())
+    return out.getvalue()
+
+
+def build_range(out):
+    folder = out / "dns-range"
+    (folder / "roles").mkdir(parents=True, exist_ok=True)
+    for role in RANGE_ROLES:
+        (folder / "roles" / (role + ".tar.gz")).write_bytes(plain_role_archive(role))
+    for node, roles in RANGE_NODES.items():
+        details = []
+        for role in roles:
+            variables = dict(RANGE_VARS)
+            if role == "nadf_dns_fault":
+                variables["nadf_dns_node"] = node
+            if role == "nadf_dns_sensor":
+                variables["nadf_dns_sensor_analysts"] = ["REPLACE_WITH_ANALYST_ACCOUNT"]
+            details.append({"ansibleRole": "REPLACE_WITH_" + role.upper() + "_UUID",
+                            "roleVariables": variables})
+        (folder / ("ansible-playbook-" + node + ".json")).write_text(json.dumps({
+            "name": "NADF DNS range " + node,
+            "parentPlaybooks": [],
+            "vmSpecification": "REPLACE_WITH_" + node.upper() + "_VM_SPECIFICATION_UUID",
+            "requiresElevatedPrivileges": True,
+            "roleDetails": details,
+        }, indent=2) + "\n")
+    return sorted(str(p.relative_to(out)) for p in folder.rglob("*") if p.is_file())
+
+
 def build(out, labs=None):
     written = []
-    for lab in labs or sorted(LABS):
+    for lab in sorted(LABS) if labs is None else labs:
         spec = LABS[lab]
         folder = out / lab
         folder.mkdir(parents=True, exist_ok=True)
@@ -268,11 +324,15 @@ def build(out, labs=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", type=Path, required=True, help="Output directory")
-    parser.add_argument("--lab", choices=sorted(LABS), action="append",
+    parser.add_argument("--lab", choices=sorted(LABS) + ["dns-range"], action="append",
                         help="Build only this lab (repeatable); default builds all")
     args = parser.parse_args()
     try:
-        for name in build(args.out, args.lab):
+        labs = args.lab or sorted(LABS) + ["dns-range"]
+        names = build(args.out, [x for x in labs if x in LABS])
+        if "dns-range" in labs:
+            names += build_range(args.out)
+        for name in names:
             print(args.out / name)
     except (OSError, ValueError) as exc:
         print("Build stopped: " + str(exc), file=sys.stderr)

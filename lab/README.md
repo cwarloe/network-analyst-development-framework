@@ -109,6 +109,19 @@ Do not run the two commands into the same capture. After each window completes, 
 Local Linux trial verified 48 successful UDP exchanges and contrasting arrival-log gaps; stopped-service and incomplete-window checks correctly refused success. These are server-side log checks, not packet-capture verification. Windows, actual Wireshark capture and decoding, RangeOS/Contabo deployment and Security Onion ingest remain unverified. Require the native tool as part of preflight. Do not substitute CSVs for capture work. For indexed work on a later unfamiliar case, provide a verified Security Onion import or standard-port sensor-visible traffic, not unsupported assumptions about loopback or nonstandard-port ingest.
 
 
+## Build the isolated multi-VM DNS range
+
+For independent DNS cases after D2.3 and D3.1, [`ansible/dns-range.yml`](ansible/dns-range.yml) builds three ordinary DNS machines on authorized, isolated, disposable range VMs: an authoritative BIND server for the synthetic zone `corp.test`, a caching Unbound resolver that refuses every name outside the range, and a workstation that looks up ordinary names about every 30 seconds. The resolver host also keeps a rolling two-hour port-53 capture in `/var/lib/nadf/pcap`, readable by the `nadf-analyst` group, for Wireshark or a Security Onion import (see [Working an import](../lessons/security-onion-groupby-primer.md) for importing a capture you copied off the range). Unlike the D2.3 fixture, these are standard DNS servers on a real network, and the roles install packages (`bind9`, `unbound`, `tcpdump`, `nftables`, `bind9-dnsutils`). On a range with no package mirror, bake those into the base image and add `-e nadf_dns_apt_update=false`.
+
+Copy [the example inventory](ansible/inventories/dns-range.example.ini), set your range's addresses, then from a machine that can reach all three VMs:
+
+```bash
+ANSIBLE_ROLES_PATH=lab/ansible/roles ansible-playbook -i <inventory> lab/ansible/dns-range.yml -e nadf_dns_fault=none
+ANSIBLE_ROLES_PATH=lab/ansible/roles ansible-playbook -i <inventory> lab/ansible/dns-range.yml -e nadf_dns_fault=<case> --tags verify
+```
+
+`nadf_dns_fault` picks the case: `none`, `auth-down`, `blocked-path`, `lame-delegation` or `missing-record`. Rerunning with another value switches the range to that case; `none` puts it back. The cases and the evidence each one produced are in the instructor-only [case table](dns-range-cases.md); keep that out of learner materials. [`ansible/test-dns-range-in-containers.sh`](ansible/test-dns-range-in-containers.sh) builds the range on three disposable systemd containers and runs every case, a reboot and the analyst's read of the capture. That passed locally; it is not a RangeOS test.
+
 ## Why not just download a public dataset
 
 [R004](../docs/research/R004-pcap-and-telemetry-sourcing.md) worked out which public corpora can lawfully be republished under this repository's license. The answer is: some of them, with citations. That research stands and those sources are still the right choice for lesson 07, where realistic attack traffic matters more than control.

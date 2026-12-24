@@ -1,0 +1,7 @@
+[Unit]
+Description=NADF background DNS lookups
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+ExecStart=/usr/local/libexec/nadf-dns-lookups

@@ -1,0 +1,16 @@
+---
+nadf_dns_zone: corp.test
+# Names the workstation looks up, as a user's applications would.
+nadf_dns_client_names:
+  - [portal, A]
+  - [portal, AAAA]
+  - [www, A]
+  - [files, A]
+  - [inventory, A]
+  - [mail, MX]
+  - [app.branch, A]
+  - [_ldap._tcp, SRV]
+# Seconds between rounds; each round waits a random 0-9 s extra.
+nadf_dns_client_interval: 30
+# Point the VM's own system resolver at the lab resolver (systemd-resolved).
+nadf_dns_client_set_system_resolver: false

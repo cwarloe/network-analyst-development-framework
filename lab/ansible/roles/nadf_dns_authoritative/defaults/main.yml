@@ -1,0 +1,16 @@
+---
+# Synthetic zone for the isolated NADF DNS range. Addresses come from the
+# inventory (nadf_dns_hosts) so the same role works on any authorized network.
+nadf_dns_zone: corp.test
+nadf_dns_zone_serial: 2026122401
+# Extra service records: name -> host key in nadf_dns_hosts, or a literal IPv4.
+nadf_dns_records:
+  portal: web
+  files: web
+  inventory: web
+  mail: web
+  branch-portal: web
+nadf_dns_aaaa_records:
+  portal: "2001:db8:53::10"
+nadf_dns_cnames:
+  www: portal

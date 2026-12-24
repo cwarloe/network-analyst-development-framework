@@ -1,0 +1,45 @@
+---
+# Unbound caching resolver for the isolated NADF DNS range.
+- name: Install Unbound
+  ansible.builtin.apt:
+    name: [unbound, bind9-dnsutils]
+    state: present
+    update_cache: "{{ nadf_dns_apt_update | default(true) }}"
+    cache_valid_time: 86400
+
+- name: Create the resolver log folder
+  ansible.builtin.file:
+    path: /var/log/unbound
+    state: directory
+    owner: unbound
+    group: unbound
+    mode: "0750"
+
+- name: Write the resolver configuration
+  ansible.builtin.template:
+    src: nadf.conf.j2
+    dest: /etc/unbound/unbound.conf.d/nadf.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Unbound
+
+- name: Remove the packaged root trust anchor and hints config
+  ansible.builtin.file:
+    path: "/etc/unbound/unbound.conf.d/{{ item }}"
+    state: absent
+  loop: [root-auto-trust-anchor-file.conf]
+  notify: Restart Unbound
+
+- name: Check the resolver configuration
+  ansible.builtin.command: unbound-checkconf
+  changed_when: false
+
+- name: Start Unbound
+  ansible.builtin.systemd_service:
+    name: unbound
+    enabled: true
+    state: started
+
+- name: Apply configuration changes now
+  ansible.builtin.meta: flush_handlers

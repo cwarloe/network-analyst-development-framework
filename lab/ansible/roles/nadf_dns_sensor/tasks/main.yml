@@ -1,0 +1,53 @@
+---
+# Rolling port-53 capture that analyst accounts can read, for Wireshark or a
+# Security Onion import. Captures only the isolated range's DNS traffic.
+- name: Install tcpdump
+  ansible.builtin.apt:
+    name: [tcpdump]
+    state: present
+    update_cache: "{{ nadf_dns_apt_update | default(true) }}"
+    cache_valid_time: 86400
+
+- name: Create the analyst group
+  ansible.builtin.group:
+    name: "{{ nadf_dns_sensor_group }}"
+    system: true
+
+# tcpdump hands each new file to its -Z account's own group, so that account's
+# primary group is the analyst group.
+- name: Create the capture account
+  ansible.builtin.user:
+    name: nadf-capture
+    group: "{{ nadf_dns_sensor_group }}"
+    system: true
+    create_home: false
+    shell: /usr/sbin/nologin
+
+- name: Add analyst accounts to the group (creates any that do not exist)
+  ansible.builtin.user:
+    name: "{{ item }}"
+    groups: "{{ nadf_dns_sensor_group }}"
+    append: true
+  loop: "{{ nadf_dns_sensor_analysts }}"
+
+- name: Create the capture folder
+  ansible.builtin.file:
+    path: "{{ nadf_dns_sensor_dir }}"
+    state: directory
+    owner: nadf-capture
+    group: "{{ nadf_dns_sensor_group }}"
+    mode: "0750"
+
+- name: Install the capture service
+  ansible.builtin.template:
+    src: nadf-dns-capture.service.j2
+    dest: /etc/systemd/system/nadf-dns-capture.service
+    mode: "0644"
+  register: nadf_dns_sensor_unit
+
+- name: Start the capture
+  ansible.builtin.systemd_service:
+    name: nadf-dns-capture
+    enabled: true
+    state: "{{ 'restarted' if nadf_dns_sensor_unit.changed else 'started' }}"
+    daemon_reload: true

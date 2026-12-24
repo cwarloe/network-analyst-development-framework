@@ -1,0 +1,14 @@
+---
+# Which case the range shows. Set the same value for every host in one run.
+#   none             ordinary operation (baseline)
+#   auth-down        the authoritative server's BIND is stopped
+#   blocked-path     the resolver host drops its DNS traffic to the authoritative server
+#   lame-delegation  branch.corp.test is delegated to a server that does not answer DNS
+#   missing-record   a workstation application looks up a misspelled name
+nadf_dns_fault: none
+nadf_dns_faults: [none, auth-down, blocked-path, lame-delegation, missing-record]
+# Which machine this is: auth, resolver or client. Taken from the inventory
+# group when there is one; pass it explicitly where there is no inventory
+# (for example as a RangeOS playbook role variable).
+nadf_dns_node: "{{ (group_names | intersect(['auth', 'resolver', 'client']) | first) | default('') }}"
+nadf_dns_zone: corp.test

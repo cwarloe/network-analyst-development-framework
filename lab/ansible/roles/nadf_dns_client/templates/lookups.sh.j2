@@ -1,0 +1,10 @@
+#!/bin/sh
+# Managed by NADF nadf_dns_client. Background lookups so the range has ordinary traffic.
+sleep "$(( $(od -An -N1 -tu1 /dev/urandom) % 10 ))"
+{% for name, kind in nadf_dns_client_names %}
+dig @{{ nadf_dns_hosts.resolver }} +time=2 +tries=1 +short {{ name }}.{{ nadf_dns_zone }}. {{ kind }} >/dev/null 2>&1 || true
+{% endfor %}
+{% if nadf_dns_fault | default('none') == 'missing-record' %}
+# Fault missing-record: an application was configured with a name that does not exist.
+dig @{{ nadf_dns_hosts.resolver }} +time=2 +tries=1 +short inventroy.{{ nadf_dns_zone }}. A >/dev/null 2>&1 || true
+{% endif %}

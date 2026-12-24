@@ -1,0 +1,5 @@
+// Managed by NADF nadf_dns_authoritative.
+zone "{{ nadf_dns_zone }}" {
+    type primary;
+    file "/etc/bind/nadf/db.{{ nadf_dns_zone }}";
+};

@@ -1,0 +1,93 @@
+---
+# Applies or clears the selected fault on this host. Idempotent and reversible:
+# running with nadf_dns_fault=none restores ordinary operation.
+- name: Require a known fault
+  ansible.builtin.assert:
+    that: nadf_dns_fault in nadf_dns_faults
+    fail_msg: "nadf_dns_fault must be one of {{ nadf_dns_faults | join(', ') }}"
+    quiet: true
+
+- name: Require a known machine role
+  ansible.builtin.assert:
+    that: nadf_dns_node in ['auth', 'resolver', 'client']
+    fail_msg: Set nadf_dns_node to auth, resolver or client.
+    quiet: true
+
+- name: Create the NADF state folder
+  ansible.builtin.file:
+    path: /etc/nadf
+    state: directory
+    mode: "0755"
+
+- name: Stop or start BIND on the authoritative server
+  ansible.builtin.systemd_service:
+    name: named
+    state: "{{ 'stopped' if nadf_dns_fault == 'auth-down' else 'started' }}"
+  when: "nadf_dns_node == 'auth'"
+
+- name: Apply the blocked path on the resolver host
+  when: "nadf_dns_node == 'resolver' and nadf_dns_fault == 'blocked-path'"
+  block:
+    - name: Install nftables
+      ansible.builtin.apt:
+        name: [nftables]
+        state: present
+        update_cache: "{{ nadf_dns_apt_update | default(true) }}"
+        cache_valid_time: 86400
+
+    - name: Write the drop rule and its boot service
+      ansible.builtin.template:
+        src: "{{ item.src }}"
+        dest: "{{ item.dest }}"
+        mode: "0644"
+      loop:
+        - {src: nadf-dns-fault.nft.j2, dest: /etc/nadf/nadf-dns-fault.nft}
+        - {src: nadf-dns-fault.service.j2, dest: /etc/systemd/system/nadf-dns-fault.service}
+      register: nadf_dns_fault_files
+
+    - name: Load the drop rule now and at boot
+      ansible.builtin.systemd_service:
+        name: nadf-dns-fault
+        enabled: true
+        state: "{{ 'restarted' if nadf_dns_fault_files.changed else 'started' }}"
+        daemon_reload: true
+
+- name: Clear the blocked path on the resolver host
+  when: "nadf_dns_node == 'resolver' and nadf_dns_fault != 'blocked-path'"
+  block:
+    - name: Check for the fault service
+      ansible.builtin.stat:
+        path: /etc/systemd/system/nadf-dns-fault.service
+      register: nadf_dns_fault_unit
+
+    - name: Stop and disable the fault service (removes the drop table)
+      ansible.builtin.systemd_service:
+        name: nadf-dns-fault
+        state: stopped
+        enabled: false
+      when: nadf_dns_fault_unit.stat.exists
+
+    - name: Remove the fault files
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop: [/etc/systemd/system/nadf-dns-fault.service, /etc/nadf/nadf-dns-fault.nft]
+
+# A restart empties Unbound's cache, its memory of unresponsive servers and any
+# lookups still in progress, so each case starts the way a fresh outage would.
+- name: Record the case on the resolver host
+  ansible.builtin.copy:
+    dest: /etc/nadf/dns-range-case
+    content: "{{ nadf_dns_fault }}\n"
+    mode: "0644"
+  register: nadf_dns_case_file
+  when: "nadf_dns_node == 'resolver'"
+
+- name: Restart the resolver when the case changed
+  ansible.builtin.systemd_service:
+    name: unbound
+    state: restarted
+  when: "nadf_dns_node == 'resolver' and nadf_dns_case_file.changed"
+
+- name: Check readiness for this case
+  ansible.builtin.include_tasks: verify.yml
