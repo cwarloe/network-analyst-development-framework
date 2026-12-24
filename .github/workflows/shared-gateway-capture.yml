@@ -1,0 +1,59 @@
+name: Shared gateway native capture
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - lab/generate-shared-gateway.py
+      - lab/check-shared-gateway.py
+      - lab/generate-captures.py
+      - lab/dns-failure-lab.py
+      - lab/dns-http-lab.py
+      - lab/tls-visibility-lab.py
+      - lab/validate-captures.py
+      - assets/pcaps/shared-gateway.pcap
+      - .github/workflows/shared-gateway-capture.yml
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install native capture tools on disposable runner
+        run: |
+          sudo apt-get update -qq
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends tshark tcpdump bind9-dnsutils
+      - name: Generate actual localhost service conversations
+        run: |
+          mkdir -p generated
+          python3 lab/generate-shared-gateway.py generated/shared-gateway.pcap
+          python3 lab/check-shared-gateway.py generated/shared-gateway.pcap --mode packets
+      - name: Verify Zeek correlation and committed capture
+        run: |
+          docker run --rm --network none --entrypoint python3 \
+            -v "$PWD:/repo:ro" zeek/zeek:7.0.4 /repo/lab/check-shared-gateway.py /repo/generated/shared-gateway.pcap --mode zeek
+          if test -f assets/pcaps/shared-gateway.pcap; then
+            python3 lab/check-shared-gateway.py assets/pcaps/shared-gateway.pcap --mode packets
+            docker run --rm --network none --entrypoint python3 -v "$PWD:/repo:ro" \
+              zeek/zeek:7.0.4 /repo/lab/check-shared-gateway.py /repo/assets/pcaps/shared-gateway.pcap --mode zeek
+          fi
+      - name: Preserve generated training capture
+        uses: actions/upload-artifact@v4
+        with:
+          name: shared-gateway-pcap
+          path: generated/shared-gateway.pcap
+      - name: Emit verified fixture bytes for repository incorporation
+        run: |
+          if ! test -f assets/pcaps/shared-gateway.pcap; then
+            sha256sum generated/shared-gateway.pcap
+            echo "PCAP_BASE64_BEGIN"
+            base64 -w 76 generated/shared-gateway.pcap
+            echo "PCAP_BASE64_END"
+          fi
