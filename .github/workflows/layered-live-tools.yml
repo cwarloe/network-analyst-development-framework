@@ -1,0 +1,35 @@
+name: Layered service native-tool regression
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - lab/layered-service-lab.py
+      - lab/dns-failure-lab.py
+      - lab/dns-http-lab.py
+      - lab/tls-visibility-lab.py
+      - lab/test_dns_live_labs.py
+      - lab/test_layered_service_lab.py
+      - lab/check-layered-native-tools.py
+      - .github/workflows/layered-live-tools.yml
+
+permissions:
+  contents: read
+
+jobs:
+  layered:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install capture and DNS tools on disposable runner
+        run: |
+          sudo apt-get update -qq
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends tshark tcpdump bind9-dnsutils
+      - name: Verify real DNS and HTTPS outcomes
+        run: python3 -m unittest discover -s lab -p test_layered_service_lab.py -v
+      - name: Capture native CLI checks and dissect with tshark
+        run: python3 lab/check-layered-native-tools.py

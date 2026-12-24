@@ -421,3 +421,24 @@ python3 tls-visibility-lab.py verify --cert /path/to/learner/lab-cert.pem
 Stop the server with Ctrl+C. For a reset, restart with a fresh certificate path and verify again. The course's native curl command trusts only the specified certificate for that request; never install the public cert into system trust or use `--insecure`. Verify the actual learner account's curl and Wireshark access before assigning the lab. The [instructor tests](test_tls_visibility_lab.py) exercise real verified HTTPS, fixed negotiated versions, wrong hostname and untrusted certificate handling, refusal to overwrite the public cert, and fresh trust material after restart. The [native capture workflow](../.github/workflows/tls-live-tools.yml) runs tcpdump/tshark on a disposable Linux runner. This is not a RangeOS or Security Onion deployment test. The [reviewer guide](../lessons/tls-live-visibility-reviewer.md) is withheld until submission.
 
 The [native TLS CI run](https://github.com/cwarloe/network-analyst-development-framework/actions/runs/51523606302) passed real curl/OpenSSL, tcpdump and tshark validation. Both verified HTTPS requests returned 200; tshark observed SNI and selected version in both captures, a clear certificate in TLS 1.2, no clear certificate in TLS 1.3, and no readable HTTP. The first run identified the distinction between Wireshark's decoded content type and TLS 1.3 opaque type; the corrected native filter is in the lesson. The learner GUI, Windows and Security Onion ingest remain untested.
+
+
+## Run the layered service investigation
+
+For [Four layers, one service report](../lessons/layered-service-investigation.md), stage [layered-service-lab.py](layered-service-lab.py), [dns-failure-lab.py](dns-failure-lab.py), [dns-http-lab.py](dns-http-lab.py) and [tls-visibility-lab.py](tls-visibility-lab.py) together in an instructor-owned directory on an authorized disposable Linux learner VM. Requirements: Python 3, OpenSSL CLI, dig, curl and Wireshark with authorized loopback capture access. No privileged ports, host DNS changes, system trust changes or external traffic. The student uses a real terminal and Wireshark on the same VM; only distribute the learner lesson and public certificate, not instructor source/logs as analysis material.
+
+Start in the instructor directory and replace the example path with an existing learner-accessible directory:
+
+```bash
+python3 layered-service-lab.py serve --cert /path/to/learner/layered-public.pem
+```
+
+In a separate instructor terminal, privately check all five real DNS/HTTPS responses:
+
+```bash
+python3 layered-service-lab.py verify --cert /path/to/learner/layered-public.pem
+```
+
+The fixture binds IPv4 loopback only, UDP 1153 and TCP 18453/18454 (one reserved but not listening). Optional `--dns-port`, `--tls-port` and `--closed-port` must be distinct high ports; tell the learner the corresponding inventory and capture filter. Stop with Ctrl+C; reset with a fresh certificate output name, reverify, and preserve prior evidence. The public certificate is fresh and short-lived, and the private key is temporary and removed on normal termination. The fixture will not overwrite an existing certificate. If a port remains unavailable after a reset, use a fresh port set rather than stopping an unrelated process. Do not modify the system trust store or use insecure TLS options.
+
+Run `python3 -m unittest discover -s lab -p test_layered_service_lab.py -v` for real DNS/native curl regression; [native-tool CI](../.github/workflows/layered-live-tools.yml) additionally captures the actual CLI requests and checks packet evidence with tshark. Confirm the learner's certificate access and native tools before use; Windows, Wireshark GUI, remote sensor capture, Security Onion ingest and RangeOS delivery are not established by loopback testing. Hold the [reviewer guide](../lessons/layered-service-investigation-reviewer.md) until the learner's first submission.

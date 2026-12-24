@@ -28,6 +28,8 @@ Continue with the [live TCP/HTTP conversation lab](lessons/tcp-http-live-convers
 
 Continue into [live TLS visibility and trust](lessons/tls-live-visibility.md), comparing real TLS 1.2/1.3 captures and verified HTTPS endpoint observations before analyzing a wrong-host certificate error.
 
+Apply those skills to [Four layers, one service report](lessons/layered-service-investigation.md): a live DNS/TCP/TLS/HTTP investigation with distinct service tickets, real loopback packets and a separate reviewer-led revision.
+
 NADF supplies the investigation packages. [Working an import](lessons/security-onion-groupby-primer.md) covers Grid, import scope, grouping, individual events and packet pivots.
 
 ## Learn with an AI tutor
