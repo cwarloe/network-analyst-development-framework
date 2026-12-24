@@ -1,0 +1,73 @@
+name: Network application native-tool RapidCMI5 course
+
+# The generic teaching package; no RangeOS API, credentials or scenario IDs.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - lessons/tcp-http-live-conversation.md
+      - lessons/tls-live-visibility.md
+      - lessons/layered-service-investigation.md
+      - lessons/shared-gateway-investigation.md
+      - assets/pcaps/02-conversation.pcap
+      - assets/pcaps/04-tls.pcap
+      - assets/pcaps/shared-gateway.pcap
+      - lab/build-dns-course.py
+      - lab/build-transport-course.py
+      - lab/test_transport_course.py
+      - .github/workflows/rapidcmi5-transport-course.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test and generate course source
+        run: |
+          python3 -m unittest discover -s lab -p test_transport_course.py -v
+          python3 lab/build-transport-course.py build --out "$RUNNER_TEMP/transport-course"
+      - uses: actions/checkout@v4
+        with:
+          repository: ByLightSDC/rapidcmi5
+          ref: v0.28.0
+          path: upstream
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build official player and CLI from source
+        working-directory: upstream
+        env:
+          NX_DAEMON: 'false'
+        run: |
+          set -euo pipefail
+          npm ci
+          npm version 0.28.0 --no-git-tag-version --allow-same-version
+          npm run cmi5-player
+          npm run cmi5-builder:build
+      - name: Compile cmi5 package
+        working-directory: upstream
+        run: |
+          set -euo pipefail
+          course="$RUNNER_TEMP/transport-course"
+          mkdir -p "$RUNNER_TEMP/transport-player" "$GITHUB_WORKSPACE/build-output"
+          cp -a dist/apps/cc-cmi5-player/. "$RUNNER_TEMP/transport-player/"
+          node dist/apps/cmi5-builder/main.js build "$course" "$RUNNER_TEMP/transport-player" \
+            --convert --course-meta "$course/course_meta.yaml" \
+            --zip "$GITHUB_WORKSPACE/build-output/nadf-network-application-native-cmi5.zip"
+      - name: Validate actual Moodle ZIP
+        run: |
+          python3 lab/build-transport-course.py validate build-output/nadf-network-application-native-cmi5.zip
+      - name: Upload learner package
+        uses: actions/upload-artifact@v4
+        with:
+          name: nadf-network-application-native-cmi5
+          path: build-output/nadf-network-application-native-cmi5.zip
+          if-no-files-found: error

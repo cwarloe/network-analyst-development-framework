@@ -460,3 +460,28 @@ python3 lab/check-shared-gateway.py /tmp/shared-gateway-new.pcap
 ```
 
 The second command requires tshark and Zeek on PATH (or the recognized install path defined in the validator). The generated file has fresh timestamps, ports and TLS material; use the new capture's own import interval if assigning it instead of the committed file. No system settings need changes. For learner use, follow the [Security Onion import guide](../lessons/security-onion-groupby-primer.md) and privately preflight the actual fields, scope and UID/packet pivots described in the [reviewer companion](../lessons/shared-gateway-investigation-reviewer.md). No learner trials, live Security Onion ingestion or RangeOS deployment have been performed for this capture.
+
+
+## Build the portable network application cmi5 course
+
+The [network application native-tool workflow](../.github/workflows/rapidcmi5-transport-course.yml) builds a follow-on instructional package from four canonical lessons. It reuses the DNS course converter and the official pinned RapidCMI5 v0.28.0 player/CLI. It has a distinct stable course ID, two blocks and four AUs. It is not a replacement for the DNS course or a RangeOS scenario. No local scenario references, credentials, reviewer solutions, fixture code, quizzes, or fake SOC screens are packaged.
+
+1. Open the successful workflow run and download the **nadf-network-application-native-cmi5** artifact. Extract the outer GitHub archive; keep the inner **nadf-network-application-native-cmi5.zip** intact. Add a new cmi5 Activity in an authorized Moodle test course and upload that inner ZIP. Do not install it as a Moodle plugin.
+2. Before release, stage the environments below separately from the player, using the assigned learner account. Hand out the included PCAPs on the VM as needed; confirm that the player links also open/download correctly. For each learner, preserve initial findings, PCAP/PCAPNG and actual command/event evidence using the approved submission method; provide the associated reviewer feedback separately.
+3. Test with a fresh learner registration, exercise all four launches, navigation, PCAP links, actual terminal/Wireshark/Hunt tasks, completion and submission. The cmi5 completion record is not an analytical score or evidence of task success.
+
+| AU | Instructor lab state before launching | Hold until the first work product |
+|---|---|---|
+| T1.1 TCP/HTTP | [D3.1 local fixture](#run-the-dns-and-http-troubleshooting-lab), native curl, Wireshark; stage 02-conversation.pcap | [reviewer guide](../lessons/tcp-http-live-conversation-reviewer.md) |
+| T1.2 TLS visibility | [Two TLS listeners](#run-the-live-tls-visibility-lab), fresh public lab-cert.pem, native curl/Wireshark; stage 04-tls.pcap | [reviewer guide](../lessons/tls-live-visibility-reviewer.md) |
+| T2.1 Layered troubleshooting | [Layered fixture](#run-the-layered-service-investigation), fresh public layered-public.pem, native dig/curl/Wireshark | [reviewer guide](../lessons/layered-service-investigation-reviewer.md) |
+| T2.2 Shared gateway | [Import the separate PCAP](#shared-gateway-evidence-investigation) in the assigned Security Onion lab; preflight exact import ID, time range, fields, UID pivots, Wireshark | [reviewer guide](../lessons/shared-gateway-investigation-reviewer.md) |
+
+For local source-only development from the root:
+
+```bash
+python3 lab/build-transport-course.py build --out build/transport-course
+python3 -m unittest discover -s lab -p 'test_*course.py' -v
+```
+
+Build the resulting source using the [By Light builder documentation](https://github.com/ByLightSDC/rapidcmi5/blob/v0.28.0/apps/cmi5-builder/docs/docker.md), with `--convert` and `--course-meta` referencing its course_meta.yaml. Run `python3 lab/build-transport-course.py validate path/to/package.zip` to check the actual ZIP's ID, AUs, titles, unique launch paths, three pinned capture hashes and required learner content. Packaging does not prove Moodle import, player rendering, learner tool access or indexed data; the actual test course and lab preflight remain required.

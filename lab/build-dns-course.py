@@ -18,6 +18,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 COURSE_ID = "https://example.org/courses/nadf-dns-native"
 TITLE = "NADF DNS - From lookup to investigation"
+DESCRIPTION = "Real DNS packet and indexed evidence investigations."
 UNITS = (
     ("D1 Foundations", "D1.1 A name resolved", "dns-resolution-vs-connection"),
     ("D1 Foundations", "D1.2 Match the exchange", "dns-pair-exchange"),
@@ -52,17 +53,17 @@ from the course player's completion record.
 """
 
 
-def rewrite_links(text):
+def rewrite_links(text, captures=CAPTURES, help_links=HELP):
     """Keep public references and packaged captures; avoid exporting spoilers."""
     def replace(match):
         label, target = match.groups()
         if target.startswith("https://"):
             return match.group(0)
         path = target.split("#", 1)[0]
-        if path.startswith("../assets/pcaps/") and Path(path).name in CAPTURES:
+        if path.startswith("../assets/pcaps/") and Path(path).name in captures:
             return f"[{label}](../assets/pcaps/{Path(path).name})"
-        if path in HELP:
-            return f"[{label}]({HELP[path]})"
+        if path in help_links:
+            return f"[{label}]({help_links[path]})"
         # Course-to-course references become titles. Lab setup, reviewer and
         # ATF references remain words, not URLs into an instructor repository.
         return label
@@ -94,27 +95,28 @@ def split_slides(text):
         yield label, "\n".join(lines).strip() + "\n"
 
 
-def build(out, root=ROOT):
+def build(out, root=ROOT, *, units=UNITS, captures=CAPTURES, course_id=COURSE_ID,
+          title=TITLE, description=DESCRIPTION, help_links=HELP):
     out = Path(out)
     if out.exists() and (not out.is_dir() or any(out.iterdir())):
         raise ValueError("Choose a new or empty output directory")
     # Check prerequisites before writing anything.
-    for name, digest in CAPTURES.items():
+    for name, digest in captures.items():
         data = (root / "assets" / "pcaps" / name).read_bytes()
         if hashlib.sha256(data).hexdigest() != digest:
             raise ValueError("Capture hash mismatch: " + name)
     prepared = []
-    for block, au, stem in UNITS:
+    for block, au, stem in units:
         text = (root / "lessons" / (stem + ".md")).read_text(encoding="utf-8")
-        slides = list(split_slides(rewrite_links(text)))
+        slides = list(split_slides(rewrite_links(text, captures, help_links)))
         slides.append(("Submit your work", SUBMIT))
         prepared.append((block, au, stem, slides))
     docs = out / "docs"
     assets = docs / "assets" / "pcaps"
     assets.mkdir(parents=True)
-    for name in CAPTURES:
+    for name in captures:
         shutil.copyfile(root / "assets" / "pcaps" / name, assets / name)
-    nav = ["site_name: " + json.dumps(TITLE), "nav:"]
+    nav = ["site_name: " + json.dumps(title), "nav:"]
     previous = None
     for block, au, stem, slides in prepared:
         if block != previous:
@@ -129,13 +131,19 @@ def build(out, root=ROOT):
             nav.append("          - " + json.dumps(label) + ": " + path)
     (out / "mkdocs.yml").write_text("\n".join(nav) + "\n", encoding="utf-8")
     (out / "course_meta.yaml").write_text(
-        f"courseBaseId: {COURSE_ID}\n"
-        "courseDescription: Real DNS packet and indexed evidence investigations.\n"
+        f"courseBaseId: {course_id}\n"
+        f"courseDescription: {description}\n"
         "completionExam: false\n", encoding="utf-8")
     return sum(len(slides) for _, _, _, slides in prepared)
 
 
-def validate_zip(package):
+DNS_NEEDLES = (b"portal.training.test", b"outlook.office365.com",
+               b"grimm.utelsystems.local", b"backup.training.test",
+               b"orders.training.test", b"comparison.pcapng", b"WS-10")
+
+
+def validate_zip(package, *, units=UNITS, captures=CAPTURES, course_id=COURSE_ID,
+                 needles=DNS_NEEDLES):
     """Check the official builder's output rather than claiming LMS success."""
     with zipfile.ZipFile(package) as z:
         if z.testzip() is not None:
@@ -145,15 +153,15 @@ def validate_zip(package):
         def tags(parent, name):
             return [e for e in parent.iter() if e.tag.rsplit("}", 1)[-1] == name]
         courses = tags(root, "course")
-        if len(courses) != 1 or courses[0].get("id") != COURSE_ID:
+        if len(courses) != 1 or courses[0].get("id") != course_id:
             raise ValueError("Unexpected course ID")
         blocks, aus = tags(root, "block"), tags(root, "au")
-        if len(blocks) != 3 or len(aus) != len(UNITS):
+        if len(blocks) != len({block for block, _, _ in units}) or len(aus) != len(units):
             raise ValueError("Unexpected blocks or AU count")
         ids = set()
-        for au, (_, title, _) in zip(aus, UNITS):
+        for au, (_, title, _) in zip(aus, units):
             actual = tags(au, "title")[0][0].text
-            if actual != title or au.get("id") in ids:
+            if actual != title or not au.get("id") or au.get("id") in ids:
                 raise ValueError("Unexpected/duplicate AU: " + str(actual))
             ids.add(au.get("id"))
             url = tags(au, "url")[0].text
@@ -161,22 +169,19 @@ def validate_zip(package):
                 raise ValueError("Missing AU launch target: " + str(url))
             if au.get("moveOn") not in ("Completed", "CompletedOrPassed"):
                 raise ValueError("Unexpected completion criteria")
-        for name, digest in CAPTURES.items():
+        for name, digest in captures.items():
             expected = "compiled_course/blocks/_assets/pcaps/" + name
             if hashlib.sha256(z.read(expected)).hexdigest() != digest:
                 raise ValueError("Packaged capture differs: " + name)
-        if any("reviewer.md" in n or "dns-failure-lab.py" in n or
-               "dns-http-lab.py" in n or "dns-pattern-lab.py" in n for n in names):
+        if any("reviewer.md" in n or n.endswith(".py") for n in names if n.startswith("compiled_course/")):
             raise ValueError("Instructor-only material found in package")
         content = b"\n".join(z.read(n) for n in names
                              if n.startswith("compiled_course/blocks/") and
                              n.endswith((".md", ".json", ".yaml")))
-        for needle in (b"portal.training.test", b"outlook.office365.com",
-                       b"grimm.utelsystems.local", b"backup.training.test",
-                       b"orders.training.test", b"comparison.pcapng", b"WS-10"):
+        for needle in needles:
             if needle not in content:
                 raise ValueError("Missing lesson content: " + needle.decode())
-    print(f"Validated {len(aus)} AUs, {len(blocks)} blocks, launch paths and two pinned captures.")
+    print(f"Validated {len(aus)} AUs, {len(blocks)} blocks, launch paths and {len(captures)} pinned captures.")
 
 
 def main():
