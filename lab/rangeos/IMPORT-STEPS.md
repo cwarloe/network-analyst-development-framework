@@ -44,6 +44,22 @@ python3 tools/rangeos-inventory.py --deployed
 
 The first lists VM specifications, images, playbooks and roles. The second lists what is deployed, with VM status and any snapshots. `HTTP 403` means your account lacks that permission, not an empty list.
 
+## Let the script send the API calls
+
+`tools/rangeos-provision.py` does Path B and the snapshot, restore, export and VM start/stop calls below without hand-editing JSON. It is a dry run unless you add `--apply`: it prints each request it would send and sends nothing. With `--apply` it needs the same two variables as step 0, prints only IDs and status fields, and never prints the export's token or upload URL.
+
+```bash
+python3 tools/rangeos-provision.py install-lab --lab-dir build/rangeos/dns-failure-lab \
+  --vm-spec <test VM spec UUID> --cpe <Linux CPE UUID> --set REPLACE_WITH_LEARNER_ACCOUNT=<learner>
+python3 tools/rangeos-provision.py add-to-package --package <test package UUID> --playbook <playbook UUID> --vm-spec <test VM spec UUID>
+python3 tools/rangeos-provision.py snapshot --range <rangeId> --scenario <scenarioId> --vm <rangeVmId>
+python3 tools/rangeos-provision.py restore  --range <rangeId> --scenario <scenarioId> --vm <rangeVmId> --snapshot <name>
+python3 tools/rangeos-provision.py export   --range <rangeId> --scenario <scenarioId> --snapshot <name> --image nadf-d2-3-dns-failure-lab
+python3 tools/rangeos-provision.py vm stop  --range <rangeId> --scenario <scenarioId> --vm <rangeVmId>
+```
+
+Run each without `--apply` first and read what it would do. `add-to-package` reads the package, adds the playbook and VM specification to its lists and writes back the other fields it read; use it only on a test copy of a package. The script follows the published contract and was tested offline against a stand-in, not a live range. For the three-VM DNS range, use Option 1 below or upload its five roles one by one.
+
 ## Path A. cloud-init (fewest moving parts)
 
 1. Copy a Linux learner VM specification and give it a test name. For D2.3 the image needs `python3` and `dig` (Ubuntu package `bind9-dnsutils`); for the DNS seed it needs Wireshark.
