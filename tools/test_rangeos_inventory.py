@@ -44,6 +44,32 @@ class InventoryTests(unittest.TestCase):
         self.assertFalse(rows[0]["relationship_incomplete"])
         self.assertTrue(rows[1]["relationship_incomplete"])
 
+    def test_provisioning_inventory(self):
+        requested = []
+        def fetch(resource, offset, limit):
+            requested.append(resource)
+            if resource == "ansible-roles":
+                raise mod.InventoryError("ansible-roles: HTTP 403")
+            return {"offset": 0, "totalCount": 1, "data": [{
+                "uuid": "id", "name": "safe", "cloudInit": {"userData": "secret"},
+                "publicUrl": "signed-url", "roleDetails": [{"roleVariables": {"password": "secret"}}]
+            }]}
+        result, status = mod.provisioning_inventory(fetch, True)
+        self.assertEqual(requested, list(mod.PROVISIONING_RESOURCES))
+        self.assertEqual(status, 2)
+        self.assertNotIn("ansible-roles", result["visible_resource_counts"])
+        self.assertIn("ansible-roles", result["unavailable_resources"])
+        self.assertEqual(result["local_provisioning_details"]["vm-specifications"],
+                         [{"uuid": "id", "name": "safe"}])
+        self.assertNotIn("secret", str(result))
+        self.assertNotIn("signed-url", str(result))
+
+    def test_provisioning_paths(self):
+        self.assertEqual(mod.RESOURCE_PATHS["vm-images"], "/v1/content/assets/virtual-machine/images")
+        self.assertEqual(mod.RESOURCE_PATHS["ansible-playbooks"], "/v1/provisioning-service/ansible-playbook")
+        self.assertEqual(mod.RESOURCE_PATHS["ansible-roles"], "/v1/provisioning-service/ansible-role")
+        self.assertEqual(mod.RESOURCE_PATHS["vm-specifications"], "/v1/content/range/vm-specifications")
+
     def test_refuses_insecure_url(self):
         with self.assertRaises(mod.InventoryError):
             mod.make_fetch("http://example.invalid", "test")

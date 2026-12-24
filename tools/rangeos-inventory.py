@@ -14,6 +14,15 @@ from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, HTTPSHandler, Request, build_opener
 
 RESOURCES = ("scenarios", "packages", "telemetry-agents", "auto-graders")
+PROVISIONING_RESOURCES = ("scenarios", "packages", "vm-specifications",
+                          "vm-images", "ansible-playbooks", "ansible-roles")
+RESOURCE_PATHS = {r: "/v1/content/range/" + r for r in
+                  (*RESOURCES, "vm-specifications")}
+RESOURCE_PATHS.update({
+    "vm-images": "/v1/content/assets/virtual-machine/images",
+    "ansible-playbooks": "/v1/provisioning-service/ansible-playbook",
+    "ansible-roles": "/v1/provisioning-service/ansible-role",
+})
 PAGE_SIZE = 50
 
 
@@ -40,7 +49,7 @@ def make_fetch(base, token):
     opener = build_opener(NoRedirect(), HTTPSHandler(context=ssl.create_default_context()))
 
     def fetch(resource, offset, limit):
-        url = (base.rstrip("/") + "/v1/content/range/" + resource + "?"
+        url = (base.rstrip("/") + RESOURCE_PATHS[resource] + "?"
                + urlencode({"offset": offset, "limit": limit}))
         req = Request(url, method="GET", headers={
             "Authorization": "Bearer " + token,
@@ -82,12 +91,14 @@ def collect(fetch, resource):
             # Explicit allowlist. Never retain scripts, metadata, or credentials.
             name = row.get("name", "")
             safe = {"uuid": row["uuid"], "name": name if isinstance(name, str) else ""}
-            for field in ("packages", "telemetryAgents"):
+            for field in ("packages", "telemetryAgents", "vmSpecifications", "ansiblePlaybooks"):
                 value = row.get(field)
                 if isinstance(value, list) and all(isinstance(x, str) for x in value):
                     safe[field] = value
             if isinstance(row.get("telemetryAgent"), str):
                 safe["telemetryAgent"] = row["telemetryAgent"]
+            if isinstance(row.get("vmSpecification"), str):
+                safe["vmSpecification"] = row["vmSpecification"]
             records.append(safe)
         offset += len(data)
         if offset == total:
@@ -130,14 +141,38 @@ def correlate(inventory):
     return results
 
 
+def provisioning_inventory(fetch, local_details=False):
+    counts, errors, details = {}, {}, {}
+    for resource in PROVISIONING_RESOURCES:
+        try:
+            rows = collect(fetch, resource)
+        except InventoryError as exc:
+            errors[resource] = str(exc)
+            continue
+        counts[resource] = len(rows)
+        if local_details:
+            details[resource] = rows
+    result = {"visible_resource_counts": counts, "unavailable_resources": errors,
+              "note": "Visible resources only; a listed resource does not prove guest or deployment readiness."}
+    if local_details:
+        result["local_provisioning_details"] = details
+    return result, 2 if errors else 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--provisioning", action="store_true",
+                        help="List VMs, images and Ansible resources without requesting grading resources")
     parser.add_argument("--local-details", action="store_true",
-                        help="Show scenario names/IDs and linked grader IDs; keep output inside the authorized boundary")
+                        help="Show resource names, IDs and selected relationship IDs; keep output inside the authorized boundary")
     args = parser.parse_args()
     try:
         fetch = make_fetch(os.environ.get("RANGEOS_API_BASE", ""),
                            os.environ.get("RANGEOS_ACCESS_TOKEN", ""))
+        if args.provisioning:
+            result, status = provisioning_inventory(fetch, args.local_details)
+            print(json.dumps(result, indent=2))
+            return status
         inventory = {r: collect(fetch, r) for r in RESOURCES}
         rows = correlate(inventory)
         result = {
