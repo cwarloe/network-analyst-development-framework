@@ -1,114 +1,153 @@
-# Import the NADF DNS seed into a RangeOS range
+# Import NADF labs into a RangeOS range
 
-What this does: puts the pinned DNS capture `03-dns.pcap` (from lesson 03) on a Linux learner VM so Wireshark can open it, then lets you snapshot that clean state and turn it into a reusable image.
+Two labs are packaged:
 
-**Status of these steps.** Routes, field names and required fields come from By Light's published v0.28.0 API specification. None of this has been run against a real range yet. Check your installed version first (step 0). Do everything on a copy you can throw away, never on a shared scenario or VM specification.
+| Lab | What it puts on a Linux learner VM |
+|---|---|
+| `dns-seed` | The lesson 03 capture `03-dns.pcap` in `/srv/nadf/DNS-Lab`, for Wireshark. |
+| `dns-failure-lab` | The D2.3 DNS fault fixture, running as a loopback-only service on UDP `127.0.0.1:1053`. The learner queries it with `dig` (or `nslookup`). |
+
+**Status.** Routes, field names and required fields come from By Light's published v0.28.0 API specification. The Ansible roles and the D2.3 cloud-init file were tested on a disposable Ubuntu 24.04 systemd test machine, not on a range: clean install, second run changes nothing, service restart, crash recovery, reboot, a fresh machine started from a saved disk, the learner's own `dig` for all seven lesson queries, and the source hidden from the learner. Nothing here has been run against RangeOS itself. Work on copies you can throw away, never on a shared scenario or VM specification. Windows learner VMs are not covered by these files; use the manual steps in `lab/README.md` there.
 
 ## Files
 
-Build them from the repository root with `python3 lab/rangeos/build-dns-seed.py --out build/rangeos`.
+Build from the repository root: `python3 lab/rangeos/build.py --out build/rangeos`. Each lab gets its own folder:
 
 | File | What it is |
 |---|---|
-| `dns-seed-cloud-init.yaml` | Path A. cloud-init text for a VM specification's `cloudInit.userData` field. On first boot it writes the capture to `/srv/nadf/DNS-Lab/03-dns.pcap`, readable by everyone, and logs a digest check to `/var/log/nadf-dns-seed.log`. |
-| `nadf_dns_seed.tar.gz` | Path B. The Ansible role, with the capture inside `files/`. |
+| `cloud-init.yaml` | Path A. Text for a VM specification's cloud-init user data. Runs once, at first boot. |
+| `<role>.tar.gz` | Path B. The Ansible role, with its file (capture or fixture) inside `files/`. |
 | `role-variables-schema.json` | Path B. The variable schema RangeOS asks for when you upload a role. |
-| `ansible-playbook-create.json` | Path B. The body for creating the playbook. It has two placeholders to replace. |
+| `ansible-playbook-create.json` | Path B. The playbook body. Replace the placeholders before using it. |
+| `cmi5-course/` (D2.3 only) | RapidCMI5 course source for the learner module, generated from `lessons/dns-failure-lab.md`. |
 
 ## Terms
 
 - **VM specification**: RangeOS's definition of a VM (image, CPU, memory, disks, networks, cloud-init). A scenario's package lists the specifications it deploys.
-- **cloud-init / NoCloud userData**: a text block the guest reads at first boot. RangeOS passes it inline. It only works if the guest image has cloud-init installed.
-- **Ansible role**: a folder of tasks. RangeOS stores it as an uploaded archive. A **playbook** resource ties one or more roles, with their variables, to one VM specification.
-- **CPE**: Common Platform Enumeration, a standard name for an OS such as Ubuntu 22.04. RangeOS requires at least one CPE ID (`systemCpeUuids`) on a role to say which systems it supports. Pick your Linux image's entry from your range's CPE list.
-- **UUID**: the ID RangeOS gives every resource. The placeholders in the JSON file need two of them.
+- **cloud-init / NoCloud user data**: a text block the guest reads at first boot. It only works if the guest image has cloud-init installed.
+- **Ansible role / playbook**: a role is a folder of tasks, uploaded as an archive. A playbook resource ties roles, with their variables, to one VM specification.
+- **CPE**: Common Platform Enumeration, a standard name for an OS such as Ubuntu 24.04. A role upload needs at least one CPE ID (`systemCpeUuids`) for the systems it supports. Pick your image's entry from your range's CPE list.
+- **UUID**: the ID RangeOS gives every resource.
+- **systemd service**: how Linux runs a background program and restarts it. The D2.3 fixture runs as the service `nadf-dns-failure-lab` under its own account `nadf-dnslab`, with no login, no home folder and no network access beyond loopback use.
+- **Journal namespace**: the fixture writes its instructor log (every query it answered) to its own journal, `nadf-dns-failure-lab`, so it can be emptied before a snapshot without touching the rest of the VM's logs. The learner cannot read it.
 
 ## Step 0. Check the API
 
-In a shell inside your approved environment, set `RANGEOS_API_BASE` (your API's https base URL) and `RANGEOS_ACCESS_TOKEN` (a token from your normal sign-in). Never paste the token into a file. Then run the read-only inventory:
+In a shell inside your approved environment, set `RANGEOS_API_BASE` (the API's https base URL) and `RANGEOS_ACCESS_TOKEN` (a token from your normal sign-in). Never put the token in a file. Then:
 
 ```bash
 python3 tools/rangeos-inventory.py --provisioning
 python3 tools/rangeos-inventory.py --deployed
 ```
 
-The first lists VM specifications, images, playbooks and roles. The second lists what is deployed, with VM status and any snapshots. A `HTTP 403` line means your account lacks that permission. It is not an empty list.
+The first lists VM specifications, images, playbooks and roles. The second lists what is deployed, with VM status and any snapshots. `HTTP 403` means your account lacks that permission, not an empty list.
 
 ## Path A. cloud-init (fewest moving parts)
 
-1. Copy a Linux learner VM specification that already has Wireshark, or make a new one in the GUI, and give it a test name.
-2. Paste the whole of `dns-seed-cloud-init.yaml` into its cloud-init user data field (`cloudInit.userData` in the API). If the specification already has user data, merge the `write_files` and `runcmd` entries instead of replacing it.
+1. Copy a Linux learner VM specification and give it a test name. For D2.3 the image needs `python3` and `dig` (Ubuntu package `bind9-dnsutils`); for the DNS seed it needs Wireshark.
+2. Paste the whole of the lab's `cloud-init.yaml` into its cloud-init user data field (`cloudInit.userData`). If the specification already has user data, merge the `write_files` and `runcmd` entries instead of replacing it.
 3. Add the specification to a test copy of your scenario's package and deploy the test scenario.
-4. Go to step "Verify" below.
+4. Go to the lab's verify section below. The D2.3 setup writes its own readiness result to `/var/log/nadf-dns-failure-lab.log`.
 
 ## Path B. Ansible role and playbook
 
-1. Upload the role. In the GUI this is the Ansible role upload form. With the API, `AnsibleRole:create` permission is required:
+1. Upload the role (`AnsibleRole:create`), in the GUI's role upload form or with the API:
 
    ```bash
    curl -sS -X POST "$RANGEOS_API_BASE/v1/provisioning-service/ansible-role" \
      -H "Authorization: Bearer $RANGEOS_ACCESS_TOKEN" \
-     -F name="NADF DNS seed" \
-     -F file=@nadf_dns_seed.tar.gz \
+     -F name="NADF D2.3 DNS failure lab" \
+     -F file=@nadf_dns_failure_lab.tar.gz \
      -F roleVariablesSchema="$(cat role-variables-schema.json)" \
      -F systemCpeUuids=<your Linux CPE UUID>
    ```
 
-   The response holds the new role's `uuid`. The spec does not say which archive type RangeOS expects. If the upload is refused, look at an existing role's `filename` in your range to see the expected extension.
-2. Open `ansible-playbook-create.json`. Replace `REPLACE_WITH_UPLOADED_ROLE_UUID` with that role's UUID and `REPLACE_WITH_TEST_VM_SPECIFICATION_UUID` with your test copy's UUID. Change `nadf_dns_seed_destination` if you want another folder, and add `"nadf_dns_seed_owner": "<learner account>"` inside `roleVariables` if the learner account should own the file.
+   The response holds the role's `uuid`. The spec does not say which archive type it expects; if the upload is refused, look at an existing role's `filename` in your range.
+2. In `ansible-playbook-create.json`, replace `REPLACE_WITH_UPLOADED_ROLE_UUID`, `REPLACE_WITH_TEST_VM_SPECIFICATION_UUID` and, for D2.3, `REPLACE_WITH_LEARNER_ACCOUNT` (the learner's Linux account, used only for the readiness check). D2.3 sets `requiresElevatedPrivileges: true` because it creates a service and an account.
 3. Create the playbook (`AnsiblePlaybook:create`):
 
    ```bash
    curl -sS -X POST "$RANGEOS_API_BASE/v1/provisioning-service/ansible-playbook" \
-     -H "Authorization: Bearer $RANGEOS_ACCESS_TOKEN" \
-     -H "Content-Type: application/json" \
+     -H "Authorization: Bearer $RANGEOS_ACCESS_TOKEN" -H "Content-Type: application/json" \
      --data @ansible-playbook-create.json
    ```
-4. Add the playbook to the same test package (packages list `ansiblePlaybooks`) and deploy the test scenario. `python3 tools/rangeos-inventory.py --deployed` shows whether the deployed playbook reports `ready`.
+4. Add the playbook to the test package (packages list `ansiblePlaybooks`) and deploy. `python3 tools/rangeos-inventory.py --deployed` shows whether the deployed playbook reports `ready`.
 
-## Verify (both paths)
+## Verify: DNS seed
 
-Sign in to the VM console as the learner, then:
+As the learner: `sha256sum /srv/nadf/DNS-Lab/03-dns.pcap` should print `40fb8f26ecba79a85d6f2e5091a6fc36f392f64330ccebf599aa428a4c0b5000`. Open it in Wireshark, filter `dns`, and check lesson 03's question and answer.
+
+## Verify: D2.3 DNS failure lab
+
+As the instructor on the VM:
 
 ```bash
-sha256sum /srv/nadf/DNS-Lab/03-dns.pcap
+systemctl is-active nadf-dns-failure-lab
+sudo python3 -I /opt/nadf/dns-failure-lab/dns-failure-lab.py verify
 ```
 
-It should print `40fb8f26ecba79a85d6f2e5091a6fc36f392f64330ccebf599aa428a4c0b5000`. Open the file in Wireshark, apply the `dns` display filter, and check the question and answer from lesson 03.
+The second command prints eight `Ready:` lines and `Fixture readiness verified`. Then sign in as the learner and run the positive control from the lesson:
+
+```bash
+dig @127.0.0.1 -p 1053 +time=1 +tries=1 +norecurse +noedns portal.training.test. A
+```
+
+Expect `status: NOERROR` and `192.0.2.10`. On the test machine the learner's `dig` also gave NOERROR with an SOA for `archive` AAAA, an A of `192.0.2.20` for `archive` A, NXDOMAIN for `missing`, SERVFAIL for `reports`, a timeout for `backup` and REFUSED for `outside.test.`. Confirm the learner cannot read the fixture: `cat /opt/nadf/dns-failure-lab/dns-failure-lab.py` should fail with permission denied.
+
+**Restart test.** `sudo systemctl restart nadf-dns-failure-lab`, then repeat the checks. Then stop and start the VM itself (in the GUI, or `POST .../range-vms/<rangeVmId>/stop` and `/start`) and repeat them again. The service starts on boot.
+
+**Before a snapshot or a learner session**, empty the instructor log so the learner's session starts clean and the snapshot holds no earlier queries:
+
+```bash
+sudo journalctl --namespace=nadf-dns-failure-lab --rotate
+sudo journalctl --namespace=nadf-dns-failure-lab --vacuum-time=1s
+```
+
+With Ansible, the same is `--tags clear-logs` on `lab/ansible/dns-failure-lab.yml`. Also check the learner's home folder holds no practice work: on the test machine, a file the learner made before the disk was saved was still there afterwards.
 
 ## Snapshot, restore and reusable image
 
 Each is a write on your range. `<rangeId>`, `<scenarioId>` and `<rangeVmId>` come from `--deployed --local-details`, which also shows whether `{scenarioId}` means the deployed scenario's `uuid`; the spec does not say.
 
-1. Snapshot the clean, verified VM (`VirtualMachineSnapshot:create`). No request body is documented:
+1. Snapshot the clean, verified VM (`VirtualMachineSnapshot:create`; no request body is documented):
 
    ```bash
    curl -sS -X POST -H "Authorization: Bearer $RANGEOS_ACCESS_TOKEN" \
      "$RANGEOS_API_BASE/v1/manage/range/<rangeId>/scenarios/<scenarioId>/virtual-machine-snapshots/<rangeVmId>"
    ```
 
-   Wait until `--deployed` shows the snapshot with `readyToUse: true`.
-2. Test restore: change something as the learner (make a file), then restore (`VirtualMachineRestore:create`), and check the file is gone and the capture is still there:
+   Wait until `--deployed` shows it with `readyToUse: true`.
+2. Test restore. As the learner, make a file and run a few queries. Then restore (`VirtualMachineRestore:create`):
 
    ```bash
    curl -sS -X POST -H "Authorization: Bearer $RANGEOS_ACCESS_TOKEN" \
      "$RANGEOS_API_BASE/v1/manage/range/<rangeId>/scenarios/<scenarioId>/<rangeVmId>/virtual-machine-restores/<snapshotName>"
    ```
-3. Export the snapshot as a new disk image (`RangeVmExport:create`). The image name has no `.qcow2`:
+
+   Check the file is gone, the service is active and the lab's verify steps pass again.
+3. Export the snapshot as a disk image (`RangeVmExport:create`; image name without `.qcow2`):
 
    ```bash
-   curl -sS -X POST -H "Authorization: Bearer $RANGEOS_ACCESS_TOKEN" \
-     -H "Content-Type: application/json" \
-     --data '{"virtualMachineSnapshotName": "<snapshotName>", "imageName": "nadf-dns-seed-linux"}' \
+   curl -sS -X POST -H "Authorization: Bearer $RANGEOS_ACCESS_TOKEN" -H "Content-Type: application/json" \
+     --data '{"virtualMachineSnapshotName": "<snapshotName>", "imageName": "nadf-d2-3-dns-failure-lab"}' \
      "$RANGEOS_API_BASE/v1/manage/range/<rangeId>/scenarios/<scenarioId>/range-vm-exports"
    ```
 
-   Do not print or save the export's response in full: it contains a bearer token and an upload URL.
-4. Point a new VM specification's boot image at the exported image, deploy it fresh, and repeat "Verify". Only a fresh deployment that passes shows the image is reusable.
+   Do not print or save the full response: it contains a bearer token and an upload URL.
+4. Point a new VM specification's boot image at the exported image, deploy it fresh and repeat the lab's verify steps. Only a fresh deployment that passes shows the image is reusable.
+
+## RapidCMI5 and Moodle (D2.3)
+
+The repository's `D2.3 RapidCMI5 package` workflow builds `nadf-d2-3-dns-failure-lab-cmi5.zip` with By Light's public v0.28.0 builder: one AU with five slides (task, worked example, guided practice, independent investigation, submit your handoff). It has no quiz and no scenario attached.
+
+1. **Content check in a test Moodle course.** Add the ZIP as a cmi5 activity (`mod_cmi5`) and launch it as a test learner. Record the Moodle release and the installed versions of `mod_cmi5`, `local_rapidcmi5` and `local_rangeos`.
+2. **Handoff activity.** Add a Moodle Assignment beside it for the incident handoff. The reviewer adds the server-side observation as feedback, and the learner submits a revision. Keep the first submission. This is the D2.3 evidence; cmi5 completion is not.
+3. **Attach the scenario, inside your environment only.** Either open the course in the connected RapidCMI5 editor, add a Scenario activity (Individual Training) with your test scenario and Publish Course, or copy `cmi5-course/course_meta.local.example.yaml` to `course_meta.local.yaml`, fill in the scenario UUID and name, and build with the builder there using `--course-meta course_meta.local.yaml`. The builder docs say `scenarioOverride` adds a scenario slide to every AU. The editor's Publish Course also tries to register the AU-to-scenario mapping; the builder's own options for that are `--apply-au-mappings` and `--generate-tf`. Never commit the filled file.
+4. **Learner run.** With a fresh test registration, check the learner reaches the scenario's VM, runs the lesson queries, returns to the module and submits the handoff in the assignment. Then restore the VM and check the next registration starts clean.
 
 ## Not yet known
 
 - Whether RangeOS runs the playbook before or after cloud-init, and as which user.
 - Which archive format the role upload accepts.
-- Whether a snapshot can be used outside the deployment it was taken in.
-- Whether an exported image works as a boot image without extra boot details.
+- Whether a snapshot can be used outside the deployment it was taken in, and whether an exported image boots as-is.
+- Whether `scenarioOverride` alone links the AU to a deployable scenario, or the AU mapping is also needed.

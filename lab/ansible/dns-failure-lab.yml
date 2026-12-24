@@ -1,0 +1,40 @@
+---
+# D2.3 DNS failure lab on authorized disposable Linux learner VMs.
+#   ansible-playbook -i <approved inventory> lab/ansible/dns-failure-lab.yml -e nadf_dns_failure_lab_learner_user=<learner>
+# Readiness only (changes nothing):   add --tags verify
+# Clear instructor logs before a snapshot or learner session: add --tags clear-logs
+# Cleanup after the exercise:         add --tags remove
+- name: NADF D2.3 DNS failure lab
+  hosts: all
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Install, start and check the fixture
+      ansible.builtin.include_role:
+        name: nadf_dns_failure_lab
+        apply:
+          tags: [install]
+      vars:
+        nadf_dns_failure_lab_source: "{{ playbook_dir }}/../dns-failure-lab.py"
+      tags: [install]
+    - name: Readiness check only
+      ansible.builtin.include_role:
+        name: nadf_dns_failure_lab
+        tasks_from: verify
+        apply:
+          tags: [verify]
+      tags: [never, verify]
+    - name: Clear the fixture's instructor log
+      ansible.builtin.include_role:
+        name: nadf_dns_failure_lab
+        tasks_from: clear-logs
+        apply:
+          tags: [clear-logs]
+      tags: [never, clear-logs]
+    - name: Remove after the exercise
+      ansible.builtin.include_role:
+        name: nadf_dns_failure_lab
+        tasks_from: remove
+        apply:
+          tags: [remove]
+      tags: [never, remove]

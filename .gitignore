@@ -3,3 +3,4 @@ __pycache__/
 lab/hunt-data/
 *.db
 build/
+course_meta.local.yaml

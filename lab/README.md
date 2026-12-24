@@ -34,7 +34,7 @@ Set `nadf_dns_seed_owner` to the learner account if the provisioning identity is
 
 ### Import files for a RangeOS range
 
-[`rangeos/build-dns-seed.py`](rangeos/build-dns-seed.py) builds everything a range needs for this step: the role as an upload archive with the capture inside, its variable schema, a playbook body with two placeholders, and a cloud-init alternative that writes the capture at first boot. [`rangeos/IMPORT-STEPS.md`](rangeos/IMPORT-STEPS.md) walks through importing either one, verifying as the learner, then snapshot, restore and export to a reusable image. The routes come from the published v0.28.0 API and have not been run against a range yet.
+[`rangeos/build.py`](rangeos/build.py) builds what a range needs for this step and for the [D2.3 lab](#run-the-controlled-dns-failure-lab): each role as an upload archive with its file inside, its variable schema, a playbook body with placeholders, and a cloud-init alternative. [`rangeos/IMPORT-STEPS.md`](rangeos/IMPORT-STEPS.md) walks through importing either one, verifying as the learner, then snapshot, restore and export to a reusable image. The routes come from the published v0.28.0 API and have not been run against a range yet.
 
 ## Run the controlled DNS failure lab
 
@@ -55,6 +55,16 @@ python3 dns-failure-lab.py verify
 On Windows use `py -3` in place of `python3` when that launcher is available. Both use UDP port 1053; if it is already occupied, do not stop an unrelated service. Choose another approved high port using `--port` on both commands and give the learner that port. Serve fails if the normal port is already bound. Verify sends only small loopback test requests, fails when expected outcomes are missing and is not a learner assessment. Stop the serving terminal with Ctrl+C after the exercise. A running VM is not sufficient; check the learner's actual DNS client using the positive control before release. Run the server in a controlled per-instance process after deployment, not as part of a snapshot of a live running process. Restart from the same versioned source to reset. Store work separately; keep the server/source and logs out of the initial learner view.
 
 Eight cases were verified locally through actual UDP request/reply traffic; duplicate bind, stopped-service detection and a separately constructed wire query were also checked. Native DNS clients, Wireshark, Windows execution and live RangeOS/Contabo provisioning still need the learner-context test. [Reviewer guide](../lessons/dns-failure-lab-reviewer.md) contains the expected fixture responses and feedback prompt; do not include it in initial learner materials.
+
+### As code on a Linux learner VM
+
+[`ansible/roles/nadf_dns_failure_lab`](ansible/roles/nadf_dns_failure_lab) replaces the instructor terminal with a loopback-only systemd service, `nadf-dns-failure-lab`, running under its own no-login account. The fixture sits in an instructor-owned folder the learner cannot read, and its query log goes to a separate journal namespace that `--tags clear-logs` empties before a snapshot or learner session. The role's readiness check runs the fixture's eight cases, then runs the positive control with the learner's own `dig` and confirms the learner cannot read the source. This path does register a service and an account, unlike the manual path above; use it only on authorized disposable VMs.
+
+```bash
+ANSIBLE_ROLES_PATH=lab/ansible/roles ansible-playbook -i <approved inventory> lab/ansible/dns-failure-lab.yml -e nadf_dns_failure_lab_learner_user=<learner>
+```
+
+Add `--tags verify` for the read-only check, `--tags clear-logs` before a snapshot, `--tags remove` to clean up. [`rangeos/build.py`](rangeos/build.py) also writes the same setup as cloud-init user data. [`ansible/test-in-systemd-container.sh`](ansible/test-in-systemd-container.sh) repeats the local test on a disposable Ubuntu 24.04 systemd container: clean install, second run unchanged, restart, crash recovery, reboot, the learner's `dig` for all seven lesson queries, a fresh machine from the saved disk, and removal. All passed, and the cloud-init file also passed on a first boot. That is local evidence only; RangeOS deployment, restore and Windows guests are still to be tested. The [D2.3 RapidCMI5 package](../.github/workflows/rapidcmi5-dns-failure-lab.yml) workflow builds the learner module for Moodle from the lesson; see the import steps for attaching a scenario inside the approved environment.
 
 ## Run the DNS and HTTP troubleshooting lab
 

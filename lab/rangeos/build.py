@@ -1,0 +1,284 @@
+#!/usr/bin/env python3
+"""Build RangeOS import files for NADF labs (offline: no network, no API calls).
+
+  python3 lab/rangeos/build.py --out build/rangeos            # every lab
+  python3 lab/rangeos/build.py --out build/rangeos --lab dns-failure-lab
+
+For each lab, writes a folder with:
+  <role>.tar.gz                 Ansible role archive (its payload included in files/)
+  role-variables-schema.json    JSON Schema for the role upload's variable schema
+  ansible-playbook-create.json  Playbook body; replace the two placeholders
+  cloud-init.yaml               Alternative: NoCloud userData for a VM specification
+and, for labs with a lesson, cmi5-course/: RapidCMI5 MkDocs source for the
+learner exercise (one AU, no quiz), generated from the lesson so it cannot drift.
+Routes and fields follow the public v0.28.0 API contract only; verify them on
+a test range before relying on them.
+"""
+import argparse
+import base64
+import gzip
+import hashlib
+import io
+import json
+from pathlib import Path
+import re
+import sys
+import tarfile
+
+ROOT = Path(__file__).resolve().parents[2]
+ROLES = ROOT / "lab" / "ansible" / "roles"
+SCHEMA_URI = "https://json-schema.org/draft/2020-12/schema"
+
+
+def schema(required, properties):
+    return {"$schema": SCHEMA_URI, "type": "object", "required": required,
+            "additionalProperties": False, "properties": properties}
+
+
+LABS = {
+    "dns-seed": {
+        "role": "nadf_dns_seed",
+        "payload": (ROOT / "assets" / "pcaps" / "03-dns.pcap", "03-dns.pcap",
+                    "40fb8f26ecba79a85d6f2e5091a6fc36f392f64330ccebf599aa428a4c0b5000"),
+        "playbook": "NADF DNS seed",
+        "variables": {"nadf_dns_seed_destination": "/srv/nadf/DNS-Lab"},
+        "elevated": False,
+        "schema": schema(["nadf_dns_seed_destination"], {
+            "nadf_dns_seed_destination": {"type": "string", "minLength": 1,
+                                          "description": "Learner-accessible directory for 03-dns.pcap"},
+            "nadf_dns_seed_owner": {"type": "string",
+                                    "description": "Learner account to own the files; empty keeps the provisioning identity"},
+        }),
+    },
+    "dns-failure-lab": {
+        "role": "nadf_dns_failure_lab",
+        "payload": (ROOT / "lab" / "dns-failure-lab.py", "dns-failure-lab.py",
+                    "65d954b94210ba5b4a9a55030fe0aa0341d8ee38e3fcf85840c1ae87bd95cbae"),
+        "playbook": "NADF D2.3 DNS failure lab",
+        "variables": {"nadf_dns_failure_lab_port": 1053,
+                      "nadf_dns_failure_lab_learner_user": "REPLACE_WITH_LEARNER_ACCOUNT"},
+        "elevated": True,
+        "lesson": ROOT / "lessons" / "dns-failure-lab.md",
+        "course": ("https://example.org/courses/nadf-d2-3-dns-failure-lab",
+                   "D2.3 DNS failure patterns",
+                   "Run real DNS queries on a prepared VM and hand off what actually failed."),
+        "schema": schema([], {
+            "nadf_dns_failure_lab_port": {"type": "integer", "minimum": 1024, "maximum": 65535,
+                                          "description": "UDP port on 127.0.0.1 given to the learner"},
+            "nadf_dns_failure_lab_learner_user": {"type": "string",
+                                                  "description": "Learner account for the native dig check; empty skips it"},
+        }),
+    },
+}
+
+
+def payload(lab):
+    path, _, digest = LABS[lab]["payload"]
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != digest:
+        raise ValueError("payload digest mismatch: " + str(path))
+    return data
+
+
+def tar_add(tar, name, data, mode=0o644):
+    info = tarfile.TarInfo(name)
+    info.size, info.mode, info.mtime = len(data), mode, 0
+    info.uname = info.gname = ""
+    tar.addfile(info, io.BytesIO(data))
+
+
+def role_archive(lab):
+    role = LABS[lab]["role"]
+    _, name, _ = LABS[lab]["payload"]
+    raw = io.BytesIO()
+    with tarfile.open(fileobj=raw, mode="w", format=tarfile.USTAR_FORMAT) as tar:
+        for path in sorted(p for p in (ROLES / role).rglob("*") if p.is_file()):
+            rel = path.relative_to(ROLES / role).as_posix()
+            if rel.startswith("files/") or "__pycache__" in path.parts:
+                continue
+            tar_add(tar, role + "/" + rel, path.read_bytes())
+        tar_add(tar, role + "/files/" + name, payload(lab))
+    out = io.BytesIO()
+    with gzip.GzipFile(fileobj=out, mode="wb", mtime=0) as gz:
+        gz.write(raw.getvalue())
+    return out.getvalue()
+
+
+def render_role_template(text, values):
+    """Render the role's simple {{ var }} templates with the given values."""
+    def sub(match):
+        key = match.group(1)
+        if key not in values:
+            raise ValueError("template variable without a value: " + key)
+        return str(values[key])
+    return re.sub(r"\{\{\s*([a-z0-9_]+)\s*\}\}", sub, text)
+
+
+def yaml_block(text, indent):
+    pad = " " * indent
+    return "\n".join(pad + line if line else "" for line in text.splitlines())
+
+
+def cloud_init(lab):
+    data = base64.b64encode(payload(lab)).decode()
+    if lab == "dns-seed":
+        digest = LABS[lab]["payload"][2]
+        directory = LABS[lab]["variables"]["nadf_dns_seed_destination"]
+        return "\n".join([
+            "#cloud-config",
+            "# NADF DNS seed: writes the pinned capture once, at first boot, then checks it.",
+            "write_files:",
+            "  - path: " + directory + "/03-dns.pcap",
+            "    encoding: b64",
+            "    permissions: '0644'",
+            "    owner: root:root",
+            "    defer: true",
+            "    content: " + data,
+            "  - path: " + directory + "/03-dns.pcap.sha256",
+            "    permissions: '0644'",
+            "    defer: true",
+            "    content: |",
+            "      " + digest + "  03-dns.pcap",
+            "runcmd:",
+            "  - [sh, -c, 'cd " + directory + " && sha256sum -c 03-dns.pcap.sha256 > /var/log/nadf-dns-seed.log 2>&1']",
+            "",
+        ])
+    defaults = {"nadf_dns_failure_lab_port": 1053,
+                "nadf_dns_failure_lab_install_dir": "/opt/nadf/dns-failure-lab",
+                "nadf_dns_failure_lab_service_user": "nadf-dnslab"}
+    unit = render_role_template((ROLES / "nadf_dns_failure_lab" / "templates" / "service.j2").read_text(), defaults)
+    d, user, port = (defaults["nadf_dns_failure_lab_install_dir"],
+                     defaults["nadf_dns_failure_lab_service_user"], defaults["nadf_dns_failure_lab_port"])
+    digest = LABS[lab]["payload"][2]
+    setup = "\n".join([
+        "#!/bin/sh",
+        "# NADF D2.3 fixture setup. Repeatable; changes only this fixture.",
+        "set -eu",
+        f"id {user} >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin {user}",
+        f"echo '{digest}  {d}/dns-failure-lab.py' | sha256sum -c --quiet",
+        f"chown -R root:{user} {d}",
+        f"chmod 0750 {d}",
+        f"chmod 0640 {d}/dns-failure-lab.py",
+        "systemctl daemon-reload",
+        "systemctl enable --now nadf-dns-failure-lab.service",
+        "for i in 1 2 3 4 5; do",
+        f"  python3 -I {d}/dns-failure-lab.py verify --port {port} && exit 0",
+        "  sleep 2",
+        "done",
+        "exit 1",
+    ])
+    return "\n".join([
+        "#cloud-config",
+        "# NADF D2.3 DNS failure lab: installs the loopback-only fixture as a service",
+        "# at first boot, starts it and runs its readiness check. Log: /var/log/nadf-dns-failure-lab.log",
+        "write_files:",
+        f"  - path: {d}/dns-failure-lab.py",
+        "    encoding: b64",
+        "    permissions: '0640'",
+        "    owner: root:root",
+        "    content: " + data,
+        "  - path: /etc/systemd/system/nadf-dns-failure-lab.service",
+        "    permissions: '0644'",
+        "    owner: root:root",
+        "    content: |",
+        yaml_block(unit, 6),
+        "  - path: /usr/local/sbin/nadf-dns-failure-lab-setup",
+        "    permissions: '0700'",
+        "    owner: root:root",
+        "    content: |",
+        yaml_block(setup, 6),
+        "runcmd:",
+        "  - [sh, -c, '/usr/local/sbin/nadf-dns-failure-lab-setup > /var/log/nadf-dns-failure-lab.log 2>&1']",
+        "",
+    ])
+
+
+LINK = re.compile(r"\[([^\]]+)\]\((?!https?://)[^)]+\)")
+SUBMIT = """# Submit your handoff
+
+Write the incident handoff from the independent investigation in the course's
+separate handoff activity, not in this player. Include the commands you ran, the
+response evidence, your answer to the outage claim and the help you used.
+
+Keep your first handoff. After your reviewer adds the server-side observation,
+write a revision that says what changed and what is still unknown. Nothing in
+this module scores the investigation.
+"""
+
+
+def cmi5_course(lab, folder):
+    """Split the lesson at its level-2 headings into RapidCMI5 slides."""
+    base_id, title, description = LABS[lab]["course"]
+    text = LINK.sub(r"\1", LABS[lab]["lesson"].read_text())
+    parts = re.split(r"(?m)^## ", text)
+    slides = [("Task", parts[0].strip())]
+    for part in parts[1:]:
+        heading, _, body = part.partition("\n")
+        slides.append((heading.strip(), "# " + heading.strip() + "\n" + body.strip()))
+    slides.append(("Submit your handoff", SUBMIT.strip()))
+    course = folder / "cmi5-course"
+    (course / "docs").mkdir(parents=True, exist_ok=True)
+    nav = []
+    for number, (label, body) in enumerate(slides, 1):
+        name = f"{number:02d}.md"
+        (course / "docs" / name).write_text(body + "\n")
+        nav.append(f"          - {json.dumps(label)}: {name}")
+    (course / "mkdocs.yml").write_text("\n".join([
+        "site_name: " + json.dumps("NADF " + title),
+        "nav:",
+        "  - Network Analysis:",
+        "      - " + json.dumps(title) + ":",
+        *nav, ""]))
+    (course / "course_meta.yaml").write_text(
+        "courseBaseId: " + base_id + "\ncourseDescription: " + json.dumps(description) + "\n")
+    (course / "course_meta.local.example.yaml").write_text("\n".join([
+        "# Copy to course_meta.local.yaml INSIDE the approved environment and fill in",
+        "# the scenario. Never commit or send the filled copy outside that boundary.",
+        "courseBaseId: " + base_id,
+        "courseDescription: " + json.dumps(description),
+        "scenarioOverride:",
+        "  uuid: REPLACE_WITH_AUTHORIZED_TEST_SCENARIO_UUID",
+        "  name: REPLACE_WITH_SCENARIO_NAME",
+        ""]))
+
+
+def build(out, labs=None):
+    written = []
+    for lab in labs or sorted(LABS):
+        spec = LABS[lab]
+        folder = out / lab
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / (spec["role"] + ".tar.gz")).write_bytes(role_archive(lab))
+        (folder / "role-variables-schema.json").write_text(json.dumps(spec["schema"], indent=2) + "\n")
+        (folder / "ansible-playbook-create.json").write_text(json.dumps({
+            "name": spec["playbook"],
+            "parentPlaybooks": [],
+            "vmSpecification": "REPLACE_WITH_TEST_VM_SPECIFICATION_UUID",
+            "requiresElevatedPrivileges": spec["elevated"],
+            "roleDetails": [{"ansibleRole": "REPLACE_WITH_UPLOADED_ROLE_UUID",
+                             "roleVariables": spec["variables"]}],
+        }, indent=2) + "\n")
+        (folder / "cloud-init.yaml").write_text(cloud_init(lab))
+        if "lesson" in spec:
+            cmi5_course(lab, folder)
+        written += sorted(str(p.relative_to(out)) for p in folder.rglob("*") if p.is_file())
+    return written
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--out", type=Path, required=True, help="Output directory")
+    parser.add_argument("--lab", choices=sorted(LABS), action="append",
+                        help="Build only this lab (repeatable); default builds all")
+    args = parser.parse_args()
+    try:
+        for name in build(args.out, args.lab):
+            print(args.out / name)
+    except (OSError, ValueError) as exc:
+        print("Build stopped: " + str(exc), file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

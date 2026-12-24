@@ -1,0 +1,39 @@
+---
+argument_specs:
+  main:
+    short_description: Install the D2.3 DNS fault fixture as a loopback-only service on a Linux learner VM
+    options:
+      nadf_dns_failure_lab_port:
+        type: int
+        description: UDP port on 127.0.0.1 (1024-65535).
+      nadf_dns_failure_lab_learner_user:
+        type: str
+        description: Learner account for the native dig check; empty skips it.
+      nadf_dns_failure_lab_install_dir:
+        type: str
+        description: Instructor-owned directory for the fixture.
+      nadf_dns_failure_lab_service_user:
+        type: str
+        description: System account the fixture runs as.
+      nadf_dns_failure_lab_source:
+        type: path
+        description: Controller-side copy of lab/dns-failure-lab.py.
+      nadf_dns_failure_lab_sha256:
+        type: str
+        description: Pinned SHA-256 of the fixture.
+      nadf_dns_failure_lab_service:
+        type: str
+        description: systemd unit name.
+  verify:
+    short_description: Read-only readiness check, including the learner's own dig
+    options:
+      nadf_dns_failure_lab_port:
+        type: int
+        description: UDP port on 127.0.0.1.
+      nadf_dns_failure_lab_learner_user:
+        type: str
+        description: Learner account for the native dig check; empty skips it.
+  clear-logs:
+    short_description: Empty the fixture's journal namespace before a snapshot or learner session
+  remove:
+    short_description: Stop and remove the fixture after the exercise

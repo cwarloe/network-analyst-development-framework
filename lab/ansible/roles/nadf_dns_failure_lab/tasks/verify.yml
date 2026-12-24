@@ -1,0 +1,45 @@
+---
+# Read-only readiness check (tasks_from: verify). Changes nothing on the VM.
+- name: Confirm the service is active
+  ansible.builtin.command: "systemctl is-active {{ nadf_dns_failure_lab_service }}"
+  register: nadf_dns_failure_lab_active
+  changed_when: false
+  retries: 5
+  delay: 2
+  until: nadf_dns_failure_lab_active.stdout == "active"
+
+- name: Run the fixture's own eight-case check
+  ansible.builtin.command:
+    argv: [/usr/bin/python3, -I, "{{ nadf_dns_failure_lab_install_dir }}/dns-failure-lab.py",
+           verify, --port, "{{ nadf_dns_failure_lab_port | string }}"]
+  changed_when: false
+
+- name: Learner-context checks
+  when: nadf_dns_failure_lab_learner_user | length > 0
+  become: true
+  become_user: "{{ nadf_dns_failure_lab_learner_user }}"
+  block:
+    - name: Positive control with the learner's own dig
+      ansible.builtin.command:
+        argv: [dig, "@127.0.0.1", -p, "{{ nadf_dns_failure_lab_port | string }}", +time=1, +tries=1,
+               +norecurse, +noedns, +short, portal.training.test., A]
+      register: nadf_dns_failure_lab_dig
+      changed_when: false
+
+    - name: Confirm the learner sees the expected answer
+      ansible.builtin.assert:
+        that: nadf_dns_failure_lab_dig.stdout_lines == ["192.0.2.10"]
+        fail_msg: The learner's dig did not return the positive control answer.
+        quiet: true
+
+    - name: Check whether the learner can read the fixture source
+      ansible.builtin.command: "test -r {{ nadf_dns_failure_lab_install_dir }}/dns-failure-lab.py"
+      register: nadf_dns_failure_lab_readable
+      changed_when: false
+      failed_when: false
+
+    - name: Confirm the fixture source is hidden from the learner
+      ansible.builtin.assert:
+        that: nadf_dns_failure_lab_readable.rc != 0
+        fail_msg: The learner account can read the fixture source.
+        success_msg: Fixture ready; the learner's dig gets the positive control and cannot read the source.

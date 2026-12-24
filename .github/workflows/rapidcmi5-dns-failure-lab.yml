@@ -1,0 +1,102 @@
+name: D2.3 RapidCMI5 package
+
+# Builds the learner-facing D2.3 module with By Light's public RapidCMI5 v0.28.0
+# builder from source and uploads the cmi5 ZIP for a test Moodle course.
+# No scenario is attached here: scenario IDs stay inside the approved environment.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - lessons/dns-failure-lab.md
+      - lab/rangeos/build.py
+      - .github/workflows/rapidcmi5-dns-failure-lab.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ByLightSDC/rapidcmi5
+          ref: v0.28.0
+          path: upstream
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build official player and CLI from source
+        working-directory: upstream
+        env:
+          NX_DAEMON: 'false'
+        run: |
+          set -euo pipefail
+          npm ci
+          npm version 0.28.0 --no-git-tag-version --allow-same-version
+          npm run cmi5-player
+          npm run cmi5-builder:build
+      - name: Generate course source from the lesson
+        run: python3 lab/rangeos/build.py --out "$RUNNER_TEMP/rangeos" --lab dns-failure-lab
+      - name: Compile cmi5 package
+        working-directory: upstream
+        run: |
+          set -euo pipefail
+          course="$RUNNER_TEMP/rangeos/dns-failure-lab/cmi5-course"
+          mkdir -p "$RUNNER_TEMP/player" "$GITHUB_WORKSPACE/build-output"
+          cp -a dist/apps/cc-cmi5-player/. "$RUNNER_TEMP/player/"
+          node dist/apps/cmi5-builder/main.js build "$course" "$RUNNER_TEMP/player" \
+            --convert --course-meta "$course/course_meta.yaml" \
+            --zip "$GITHUB_WORKSPACE/build-output/nadf-d2-3-dns-failure-lab-cmi5.zip"
+      - name: Validate package
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, zipfile, xml.etree.ElementTree as ET
+          p = Path('build-output/nadf-d2-3-dns-failure-lab-cmi5.zip')
+          with zipfile.ZipFile(p) as z:
+              assert z.testzip() is None
+              names = z.namelist()
+              assert 'cmi5.xml' in names, 'Missing root cmi5.xml'
+              root = ET.fromstring(z.read('cmi5.xml'))
+              tags = lambda n: [e for e in root.iter() if e.tag.rsplit('}', 1)[-1] == n]
+              courses, aus = tags('course'), tags('au')
+              assert len(courses) == 1 and len(aus) == 1, (len(courses), len(aus))
+              assert courses[0].get('id') == 'https://example.org/courses/nadf-d2-3-dns-failure-lab', courses[0].attrib
+              print('Course:', courses[0].attrib)
+              print('AU:', aus[0].attrib)
+              print(z.read('cmi5.xml').decode())
+              content = b'\n'.join(z.read(x) for x in names
+                                   if x.startswith('compiled_course/') and not x.endswith('/'))
+              for needle in (b'portal.training.test', b'backup.training.test', b'Submit your handoff'):
+                  assert needle in content, needle
+              assert b'Expected evidence' not in content, 'reviewer material leaked into the learner package'
+              print('ZIP entries:', len(names))
+          print('SHA256:', hashlib.sha256(p.read_bytes()).hexdigest())
+          print('Size:', p.stat().st_size)
+          PY
+      - name: Probe scenarioOverride with a placeholder (not uploaded)
+        working-directory: upstream
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          course="$RUNNER_TEMP/rangeos/dns-failure-lab/cmi5-course"
+          sed 's/REPLACE_WITH_AUTHORIZED_TEST_SCENARIO_UUID/00000000-0000-4000-8000-000000000000/; s/REPLACE_WITH_SCENARIO_NAME/placeholder/' \
+            "$course/course_meta.local.example.yaml" > "$RUNNER_TEMP/probe_meta.yaml"
+          node dist/apps/cmi5-builder/main.js build "$course" "$RUNNER_TEMP/player" \
+            --convert --course-meta "$RUNNER_TEMP/probe_meta.yaml" --zip "$RUNNER_TEMP/probe.zip"
+          unzip -l "$RUNNER_TEMP/probe.zip" | grep -i -E 'scenario|RC5|\.json' | head -20 || true
+          unzip -p "$RUNNER_TEMP/probe.zip" '*RC5.yaml' 2>/dev/null | grep -n -i -A6 scenario | head -40 || true
+      - name: Upload Moodle ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: nadf-d2-3-dns-failure-lab-cmi5
+          path: build-output/nadf-d2-3-dns-failure-lab-cmi5.zip
+          if-no-files-found: error
+          retention-days: 30

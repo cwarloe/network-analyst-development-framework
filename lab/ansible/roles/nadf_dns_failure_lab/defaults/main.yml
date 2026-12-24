@@ -1,0 +1,15 @@
+---
+# UDP port on 127.0.0.1. Give the learner this number if you change it.
+nadf_dns_failure_lab_port: 1053
+# Instructor-owned location; the learner account must not be able to read it.
+nadf_dns_failure_lab_install_dir: /opt/nadf/dns-failure-lab
+# Unprivileged system account the fixture runs as (no login, no home).
+nadf_dns_failure_lab_service_user: nadf-dnslab
+# Learner account for the native-tool check. Empty skips that check.
+nadf_dns_failure_lab_learner_user: ""
+# Controller-side copy of the fixture. The playbook in lab/ansible points this
+# at lab/dns-failure-lab.py; a packaged role archive carries it in files/.
+nadf_dns_failure_lab_source: "{{ role_path }}/files/dns-failure-lab.py"
+# Pinned digest of lab/dns-failure-lab.py. Update it only with the script.
+nadf_dns_failure_lab_sha256: "65d954b94210ba5b4a9a55030fe0aa0341d8ee38e3fcf85840c1ae87bd95cbae"
+nadf_dns_failure_lab_service: nadf-dns-failure-lab

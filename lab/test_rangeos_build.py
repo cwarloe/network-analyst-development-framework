@@ -1,0 +1,82 @@
+"""Offline checks for lab/rangeos/build.py (no API, no VM)."""
+import base64
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import tarfile
+import tempfile
+import unittest
+
+HERE = Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location("build", HERE / "rangeos" / "build.py")
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+
+try:
+    import yaml
+except ImportError:  # CI has no PyYAML; the text checks below still run.
+    yaml = None
+
+
+class BuildTests(unittest.TestCase):
+    def test_outputs_per_lab(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            mod.build(out)
+            for lab, info in mod.LABS.items():
+                folder = out / lab
+                role, (_, name, digest) = info["role"], info["payload"]
+                expected = ["ansible-playbook-create.json", "cloud-init.yaml",
+                            role + ".tar.gz", "role-variables-schema.json"]
+                if "lesson" in info:
+                    expected.append("cmi5-course")
+                self.assertEqual(sorted(p.name for p in folder.iterdir()), sorted(expected))
+                with tarfile.open(folder / (role + ".tar.gz")) as tar:
+                    members = tar.getnames()
+                    data = tar.extractfile(role + "/files/" + name).read()
+                self.assertIn(role + "/tasks/main.yml", members)
+                self.assertTrue(all(m.startswith(role + "/") for m in members))
+                self.assertEqual(hashlib.sha256(data).hexdigest(), digest)
+                body = json.loads((folder / "ansible-playbook-create.json").read_text())
+                self.assertTrue({"name", "parentPlaybooks", "roleDetails"} <= set(body))
+                cloud = (folder / "cloud-init.yaml").read_text()
+                self.assertTrue(cloud.startswith("#cloud-config\n"))
+                b64 = next(l.split("content: ", 1)[1] for l in cloud.splitlines()
+                           if l.startswith("    content: ") and not l.endswith("|"))
+                self.assertEqual(hashlib.sha256(base64.b64decode(b64)).hexdigest(), digest)
+                if yaml:
+                    self.assertIn("write_files", yaml.safe_load(cloud))
+
+    def test_cmi5_course_from_lesson(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            mod.build(Path(tmp), ["dns-failure-lab"])
+            course = Path(tmp) / "dns-failure-lab" / "cmi5-course"
+            nav = (course / "mkdocs.yml").read_text()
+            slides = sorted((course / "docs").iterdir())
+            self.assertEqual(len(slides), 5)
+            for slide in slides:
+                self.assertIn(slide.name, nav)
+                body = slide.read_text()
+                self.assertNotRegex(body, r"\]\((?!https?://)")  # no repo-relative links
+                self.assertNotIn("Expected evidence", body)  # reviewer guide stays out
+            self.assertIn("dig @127.0.0.1 -p 1053", (course / "docs" / "02.md").read_text())
+            self.assertNotIn("scenarioOverride", (course / "course_meta.yaml").read_text())
+            self.assertIn("REPLACE_WITH_AUTHORIZED_TEST_SCENARIO_UUID",
+                          (course / "course_meta.local.example.yaml").read_text())
+
+    def test_failure_lab_unit_matches_role_template(self):
+        cloud = mod.cloud_init("dns-failure-lab")
+        self.assertIn("ExecStart=/usr/bin/python3 -I /opt/nadf/dns-failure-lab/dns-failure-lab.py serve --port 1053", cloud)
+        self.assertNotIn("{{", cloud)
+
+    def test_reproducible(self):
+        with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
+            mod.build(Path(a)); mod.build(Path(b))
+            for path in Path(a).rglob("*"):
+                if path.is_file():
+                    self.assertEqual(path.read_bytes(), (Path(b) / path.relative_to(a)).read_bytes())
+
+
+if __name__ == "__main__":
+    unittest.main()

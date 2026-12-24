@@ -1,0 +1,71 @@
+---
+# Installs the D2.3 fixture as a loopback-only systemd service on an authorized
+# disposable Linux learner VM. Adds one system account and one service unit.
+# No packages, DNS settings, firewall or network changes.
+- name: Require an unprivileged UDP port
+  ansible.builtin.assert:
+    that: nadf_dns_failure_lab_port | int >= 1024 and nadf_dns_failure_lab_port | int <= 65535
+    fail_msg: Use an unprivileged UDP port (1024-65535).
+    quiet: true
+
+- name: Compute the controller copy's digest
+  ansible.builtin.stat:
+    path: "{{ nadf_dns_failure_lab_source }}"
+    checksum_algorithm: sha256
+  register: nadf_dns_failure_lab_src
+  delegate_to: localhost
+  become: false
+
+- name: Refuse a fixture that is not the pinned version
+  ansible.builtin.assert:
+    that:
+      - nadf_dns_failure_lab_src.stat.exists
+      - nadf_dns_failure_lab_src.stat.checksum == nadf_dns_failure_lab_sha256
+    fail_msg: Fixture missing on the controller or digest mismatch; refusing to install it.
+    quiet: true
+
+- name: Create the service account
+  ansible.builtin.user:
+    name: "{{ nadf_dns_failure_lab_service_user }}"
+    system: true
+    create_home: false
+    shell: /usr/sbin/nologin
+
+- name: Create the instructor-owned install directory
+  ansible.builtin.file:
+    path: "{{ nadf_dns_failure_lab_install_dir }}"
+    state: directory
+    owner: root
+    group: "{{ nadf_dns_failure_lab_service_user }}"
+    mode: "0750"
+
+- name: Install the pinned fixture
+  ansible.builtin.copy:
+    src: "{{ nadf_dns_failure_lab_source }}"
+    dest: "{{ nadf_dns_failure_lab_install_dir }}/dns-failure-lab.py"
+    owner: root
+    group: "{{ nadf_dns_failure_lab_service_user }}"
+    mode: "0640"
+  notify: Restart DNS failure fixture
+
+- name: Install the service unit
+  ansible.builtin.template:
+    src: service.j2
+    dest: "/etc/systemd/system/{{ nadf_dns_failure_lab_service }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart DNS failure fixture
+
+- name: Enable and start the fixture
+  ansible.builtin.systemd_service:
+    name: "{{ nadf_dns_failure_lab_service }}"
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Apply a pending restart before checking readiness
+  ansible.builtin.meta: flush_handlers
+
+- name: Check readiness
+  ansible.builtin.include_tasks: verify.yml
