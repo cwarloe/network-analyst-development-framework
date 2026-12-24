@@ -132,6 +132,8 @@ ANSIBLE_ROLES_PATH=lab/ansible/roles ansible-playbook -i <inventory> lab/ansible
 
 `nadf_dns_fault` picks the case: `none`, `auth-down`, `blocked-path`, `lame-delegation` or `missing-record`. Rerunning with another value switches the range to that case; `none` puts it back. The cases and the evidence each one produced are in the instructor-only [case table](dns-range-cases.md); keep that out of learner materials. [`ansible/test-dns-range-in-containers.sh`](ansible/test-dns-range-in-containers.sh) builds the range on three disposable systemd containers and runs every case, a reboot and the analyst's read of the capture. That passed locally; it is not a RangeOS test.
 
+[`capture/`](capture/README.md) uses the same range to make graded packet captures for lessons: a baseline and each case at three noise levels, each checked against its case, with Zeek logs, extracted files and Suricata alerts derived from the pcap. Its README is instructor-only.
+
 ## Why not just download a public dataset
 
 [R004](../docs/research/R004-pcap-and-telemetry-sourcing.md) worked out which public corpora can lawfully be republished under this repository's license. The answer is: some of them, with citations. That research stands and those sources are still the right choice for lesson 07, where realistic attack traffic matters more than control.

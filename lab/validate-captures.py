@@ -106,6 +106,15 @@ EXPECTED = {
     },
 }
 
+# Generated DNS range captures (lab/capture): every level and case code. Their
+# case-specific evidence is checked by lab/capture/check-dns-range-captures.py.
+for _level in (1, 2, 3):
+    for _code in ("k7", "m2", "q9", "t4", "w5"):
+        EXPECTED[f"dns-range-l{_level}-{_code}.pcap"] = {
+            "tshark_protocols": ["udp", "dns"],
+            "zeek": {"dns.log": (5, ["query", "rcode_name"])},
+        }
+
 GREEN, RED, YELLOW, RESET = "\033[32m", "\033[31m", "\033[33m", "\033[0m"
 
 

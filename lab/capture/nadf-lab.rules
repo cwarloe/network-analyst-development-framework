@@ -1,0 +1,4 @@
+# NADF training rules for generated captures. They match harmless lab traffic
+# only, and use SIDs from the local range (9900000-9999999). Not detection content.
+alert http any any -> any any (msg:"NADF LAB training rule: sample file download"; flow:established,to_server; http.uri; content:"/downloads/nadf-lab-sample.txt"; classtype:misc-activity; sid:9900001; rev:1;)
+alert dns any any -> any any (msg:"NADF LAB training rule: lookup of misspelled inventroy name"; dns.query; content:"inventroy.corp.test"; nocase; classtype:misc-activity; sid:9900002; rev:1;)
