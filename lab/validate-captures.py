@@ -22,6 +22,15 @@ import json, os, shutil, struct, subprocess, sys, tempfile
 # What each capture must yield. Zeek log -> minimum row count, plus fields
 # that must be populated on at least one row.
 EXPECTED = {
+    "shared-gateway.pcap": {
+        "tshark_protocols": ["dns", "tcp", "http", "tls"],
+        "zeek": {
+            "conn.log": (9, ["uid", "id.orig_h", "id.resp_p"]),
+            "dns.log": (5, ["uid", "query", "answers"]),
+            "http.log": (2, ["uid", "host", "status_code"]),
+            "ssl.log": (2, ["uid", "server_name", "version"]),
+        },
+    },
     "02-conversation.pcap": {
         "tshark_protocols": ["tcp", "http"],
         "zeek": {

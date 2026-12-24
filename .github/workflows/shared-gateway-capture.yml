@@ -49,11 +49,3 @@ jobs:
         with:
           name: shared-gateway-pcap
           path: generated/shared-gateway.pcap
-      - name: Emit verified fixture bytes for repository incorporation
-        run: |
-          if ! test -f assets/pcaps/shared-gateway.pcap; then
-            sha256sum generated/shared-gateway.pcap
-            echo "PCAP_BASE64_BEGIN"
-            base64 -w 76 generated/shared-gateway.pcap
-            echo "PCAP_BASE64_END"
-          fi

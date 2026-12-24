@@ -30,6 +30,8 @@ Continue into [live TLS visibility and trust](lessons/tls-live-visibility.md), c
 
 Apply those skills to [Four layers, one service report](lessons/layered-service-investigation.md): a live DNS/TCP/TLS/HTTP investigation with distinct service tickets, real loopback packets and a separate reviewer-led revision.
 
+Investigate [One address, several services](lessons/shared-gateway-investigation.md) in Hunt and Wireshark: distinguish DNS answers, same-flow UID correlation, shared-address HTTP/TLS evidence and unobserved application outcomes. The new [capture](assets/pcaps/shared-gateway.pcap) passed native packet/Zeek validation; preflight the local Security Onion import before use.
+
 NADF supplies the investigation packages. [Working an import](lessons/security-onion-groupby-primer.md) covers Grid, import scope, grouping, individual events and packet pivots.
 
 ## Learn with an AI tutor
