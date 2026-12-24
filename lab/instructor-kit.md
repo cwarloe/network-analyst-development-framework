@@ -52,6 +52,7 @@ registration or administrator access are required for the Python fixtures.
 | T2.1 Layered investigation | D: Layered fixture, dig, curl, Wireshark | layered-service-investigation-reviewer.md |
 | T2.2 Shared gateway | shared-gateway.pcap, authorized indexed import and Wireshark | shared-gateway-investigation-reviewer.md |
 | Supplemental HTTP response timing (not a cmi5 AU) | E: HTTP timing fixture, curl, Wireshark | http-response-timing-reviewer.md |
+| Supplemental capture scope (not a cmi5 AU) | B: DNS/HTTP fixture, approved tcpdump capture, dig, curl, Wireshark or tshark | capture-scope-investigation-reviewer.md |
 
 For D2.2, obtain the [Wireshark DNS sample](https://wiki.wireshark.org/uploads/__moin_import__/attachments/SampleCaptures/dns.cap)
 through the approved source process; it is deliberately not redistributed

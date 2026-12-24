@@ -24,14 +24,14 @@ REVIEWERS = (
     "dns-foundations", "dns-answer-variation", "dns-first-hunt", "dns-failure-lab",
     "dns-http-troubleshooting", "dns-timing-patterns", "dns-independent-investigation",
     "tcp-http-live-conversation", "tls-live-visibility", "layered-service-investigation",
-    "shared-gateway-investigation", "http-response-timing",
+    "shared-gateway-investigation", "http-response-timing", "capture-scope-investigation",
 )
 CAPTURES = {**native.CAPTURES, **transport.CAPTURES}
 FILES = (
     "LICENSE", "lab/instructor-kit.md",
     *("lab/" + item for item in FIXTURES),
     *("lessons/" + unit[2] + ".md" for unit in native.UNITS + transport.UNITS),
-    "lessons/http-response-timing.md",
+    "lessons/http-response-timing.md", "lessons/capture-scope-investigation.md",
     *("lessons/" + item + "-reviewer.md" for item in REVIEWERS),
     *("lessons/" + item for item in native.HELP),
     *("assets/pcaps/" + item for item in CAPTURES),
@@ -75,7 +75,7 @@ def build(out, revision, root=ROOT):
             info.create_system = 3
             info.external_attr = 0o100644 << 16
             archive.writestr(info, data)
-    print(f"Wrote {len(files)} files (13 AUs + 1 supplemental lesson, 12 reviewer guides, 5 captures): {out}")
+    print(f"Wrote {len(files)} files (13 AUs + 2 supplemental lessons, 13 reviewer guides, 5 captures): {out}")
 
 
 def main():

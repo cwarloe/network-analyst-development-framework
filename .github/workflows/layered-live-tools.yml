@@ -15,6 +15,7 @@ on:
       - lab/http-timing-lab.py
       - lab/test_http_timing_lab.py
       - lab/check-http-timing-native.py
+      - lab/check-capture-scope-native.py
       - .github/workflows/layered-live-tools.yml
 
 permissions:
@@ -40,4 +41,5 @@ jobs:
         run: python3 -m unittest discover -s lab -p test_http_timing_lab.py -v
       - name: Capture and dissect the HTTP timing cases
         run: python3 lab/check-http-timing-native.py
-
+      - name: Capture simultaneous restricted and broad views
+        run: python3 lab/check-capture-scope-native.py
