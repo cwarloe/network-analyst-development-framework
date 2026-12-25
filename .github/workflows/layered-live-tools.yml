@@ -19,6 +19,9 @@ on:
       - lab/handoff-lab.py
       - lab/test_handoff_lab.py
       - lab/check-handoff-native.py
+      - lab/explanation-lab.py
+      - lab/test_explanation_lab.py
+      - lab/check-explanation-native.py
       - .github/workflows/layered-live-tools.yml
 
 permissions:
@@ -50,3 +53,12 @@ jobs:
         run: |
           python3 -m unittest discover -s lab -p test_handoff_lab.py -v
           python3 lab/check-handoff-native.py
+      - name: Capture separate competing-explanation cases and verify native evidence
+        run: |
+          python3 -m unittest discover -s lab -p test_explanation_lab.py -v
+          python3 lab/check-explanation-native.py --out build-output/explanation-practice
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nadf-competing-explanations-practice-pcaps
+          path: build-output/explanation-practice/*.pcap
+          if-no-files-found: error

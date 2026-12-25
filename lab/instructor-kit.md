@@ -52,6 +52,7 @@ registration or administrator access are required for the Python fixtures.
 | T2.1 Layered investigation | D: Layered fixture, dig, curl, Wireshark | layered-service-investigation-reviewer.md |
 | T2.2 Shared gateway | shared-gateway.pcap, authorized indexed import and Wireshark | shared-gateway-investigation-reviewer.md |
 | Supplemental HTTP response timing (not a cmi5 AU) | E: HTTP timing fixture, curl, Wireshark | http-response-timing-reviewer.md |
+| Episode 11 competing explanations (not a cmi5 AU) | G: Story 07-suspicious.pcap and two separately generated local captures, Wireshark or tshark | competing-explanations-lab-reviewer.md |
 | Episode 13 judgment practice (not a cmi5 AU) | F: Two-stage handoff fixture, curl, Wireshark or tshark | calibrated-handoff-lab-reviewer.md |
 | Supplemental capture scope (not a cmi5 AU) | B: DNS/HTTP fixture, approved tcpdump capture, dig, curl, Wireshark or tshark | capture-scope-investigation-reviewer.md |
 
@@ -141,6 +142,10 @@ implement packet loss or induced path latency.
 **F — Calibrated handoff (supplemental), TCP 18086/18087**
 
 Follow the [instructor procedure](../lessons/calibrated-handoff-lab-reviewer.md) for separate before/after stages and cases A and B; do not reveal later evidence until the first dual-audience handoff is saved. No changes to actual network configuration are made.
+
+**G — Competing explanations (supplemental)**
+
+Follow the [reviewer procedure](../lessons/competing-explanations-lab-reviewer.md) to stage the story PCAP and generate (or download from native regression CI) two distinct practice captures. Share only case A for guided practice; reserve case B for independent work. Keep fixture source and key instructor-side. The new practice recordings contain benign local HTTP traffic, not enterprise or endpoint logs.
 
 ## Release and review
 

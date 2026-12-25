@@ -93,7 +93,7 @@ Decided 2026-08-21, before any of it was built, so it is not re-argued later.
 | 04 | [What Encryption Leaves Behind](04-what-encryption-leaves-behind.md) | [Lesson 04](../lessons/04-what-encryption-hides.md) |
 | 05 | [Where Are You Standing?](05-where-are-you-standing.md) | [Lesson 05](../lessons/05-vantage-point-and-evidence.md) |
 | 06 | [Conversations Have Structure](06-conversations-have-structure.md) | [Investigation 06](../lessons/06-application-investigation.md) |
-| 07 | [More Than One Explanation](07-more-than-one-explanation.md) | [Investigation 07](../lessons/07-outbound-investigation.md) |
+| 07 | [More Than One Explanation](07-more-than-one-explanation.md) | [Story walkthrough, guided and independent practice](../lessons/competing-explanations-lab.md) · [Investigation 07](../lessons/07-outbound-investigation.md) |
 | 08 | [What Can You Responsibly Say?](08-what-can-you-responsibly-say.md) | [Lesson 08](../lessons/08-judgment-and-handoff.md) · [Native-tool judgment practice](../lessons/calibrated-handoff-lab.md) |
 | 09 | [Decide Before You Disrupt](09-decide-before-you-disrupt.md) | [Lesson 09 Capstone: Encrypted Outbound Traffic](../lessons/09-capstone-encrypted-outbound-traffic/README.md) |
 

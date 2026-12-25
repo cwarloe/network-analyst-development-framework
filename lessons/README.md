@@ -26,7 +26,7 @@ Use your authorized Import lab for indexed exercises. [First Hunt](/lessons/dns-
 | **05** | [Lesson 05: Vantage Point and Evidence](/lessons/05-vantage-point-and-evidence.md) | Multi-vantage reasoning & evidence perishability clocks | Architecture case study |
 | **06** | [Investigation 06: Application failures](/lessons/06-application-investigation.md), then [worked debrief](/lessons/06-when-it-breaks.md) | Active refusal (REJ) vs silent drop (S0) vs server stalls | `06-failures.pcap` & `06-fragmentation.pcap` |
 | **M2** | [Milestone 2: Path Failure & Encryption](/lessons/milestone-02-path-failure-and-encryption/README.md) | Diagnosing path impairment vs server delays vs encrypted blindspots | Synthetic triage packet |
-| **07** | [Investigation 07: Outbound activity](/lessons/07-outbound-investigation.md), then [worked debrief](/lessons/07-when-its-suspicious.md) | Beacon regularity, DNS entropy, and SOC Tri-Check | `07-suspicious.pcap` |
+| **07** | [Investigation 07: Outbound activity](/lessons/07-outbound-investigation.md), then [worked debrief](/lessons/07-when-its-suspicious.md) · [Story walkthrough and separate practice cases](/lessons/competing-explanations-lab.md) | Beacon regularity, DNS entropy, and SOC Tri-Check | `07-suspicious.pcap` |
 | **08** | [Lesson 08: Judgment and Handoff](/lessons/08-judgment-and-handoff.md) · [Live handoff practice](/lessons/calibrated-handoff-lab.md) | Two-audience handoffs, confidence breakers, reversibility | 94/6 incident case study |
 | **09** | [Lesson 09: Capstone — Encrypted Outbound](/lessons/09-capstone-encrypted-outbound-traffic/README.md) | Whole-chain synthesis, staged contradictory telemetry | Capstone evidence packet |
 

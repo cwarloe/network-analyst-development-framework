@@ -52,6 +52,8 @@ The desired cadence is a short explanation only when necessary, then a real tool
 
 **Supplemental transport timing:** [HTTP response timing](lessons/http-response-timing.md) adds a live control, guided contrast, independent ticket and delayed separate transfer case. Native curl and packet timestamps expose which phase is long without equating observed delay with root cause. This is a standalone extension to the existing transport course, not a new AU or actual network impairment.
 
+**Story-linked competing explanations:** [More than one explanation](lessons/competing-explanations-lab.md) works the existing WS-10 story against its committed PCAP, then fades help across two distinct real local HTTP captures. The skill is evidence selection and revision of competing explanations, not identification of attack signatures. Separate reviewer follow-up is held until the initial work is saved.
+
 **Story-linked analyst judgment:** [What can you responsibly say?](lessons/calibrated-handoff-lab.md) extends Lesson 08 and Book 1 Episode 13 with live TCP/HTTP evidence, two-audience handoffs, later evidence and a distinct independent case. It is a standalone native-tool practice, not a new AU or scored assessment.
 
 **Supplemental capture scope:** [Evidence scope](lessons/capture-scope-investigation.md) turns the Lesson 05 evidence-planning concept into actual native capture and packet inspection. The learner compares two recordings of the same bounded DNS/HTTP workload and delivers a revised, scope-qualified handoff. It reuses the existing fixture and remains separate from the packaged AUs.

@@ -163,7 +163,7 @@ Backstory is author knowledge unless it earns space by affecting an analytical d
 - **Problem/discomfort:** recurring outbound traffic supports approved-agent, misconfiguration, unwanted-software, and malicious explanations.
 - **Characters:** Dana and Owen; Leah or Cal may contribute one bounded source or discriminator.
 - **Technical/capability target:** competing explanations, discriminating predictions, investigation sequence, confirmation bias, and convergence; IR-2–IR-4, OE-5, LR-2.
-- **Reuse:** reasoning from lessons 06 and 07.
+- **Reuse:** reasoning from lessons 06 and 07; [More than one explanation](lessons/competing-explanations-lab.md) walks the story capture, then fades support across two separate native packet cases.
 - **Build:** an explanation/prediction/evidence matrix with ambiguous support, one high-value discriminator, and an evidence-driven ranking change.
 - **Payoff/continuity:** Ethan notices a relationship Dana has not yet seen; she verifies it rather than acting as an oracle.
 - **Deferred:** multi-day case management, formal analytic techniques, emulation, and complex timelines.
