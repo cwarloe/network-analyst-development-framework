@@ -1,0 +1,123 @@
+---
+# Lesson datasets for the nadf_lesson role: what one stage of a lesson puts on
+# the analyst workstation. A lesson spec in lessons/ names one dataset per stage,
+# so a worked example, guided practice and independent case can differ in
+# evidence, services and state on the same base image.
+#
+# Paths are relative to the repository root. Fields, all optional:
+#   pcaps            captures copied read-only into the learner's ~/lesson
+#   learner_files    other files copied there read-only (scripts the learner runs)
+#   services         instructor fixtures run as loopback systemd services; the
+#                    learner cannot read their files. argv[0] is one of files.
+#                    @phase@ in argv is replaced by the current phase.
+#   phases           allowed values of nadf_lesson_phase; the first is the default
+#   service_checks   readiness commands run privately against the fixture files
+#   generated_pcaps  captures recorded on the machine at staging time from
+#                    genuine loopback traffic: the fixture serves (serve, until
+#                    its ready line), dumpcap records filter, the fixture's
+#                    workload runs (emit); the file lands in ~/lesson. A new
+#                    attempt records a fresh capture.
+#   learner_checks   readiness commands run as the learner with their own tools;
+#                    stdout is the exact expected output (stripped), or lines
+#                    the expected number of output lines;
+#                    @lesson@ stands for the learner's lesson folder
+#   security_onion_import  captures for lab/ansible/security-onion-import.yml
+# Expected results live in the reviewer guides, not here.
+
+story-only:
+  description: The worked example uses the story's supplied facts; there is no raw evidence to stage.
+
+dns-failure-fixture:
+  description: D2.3 DNS fixture on 127.0.0.1 UDP 1053.
+  services:
+    - name: dns-fixture
+      files: [lab/dns-failure-lab.py]
+      argv: [dns-failure-lab.py, serve, --port, "1053"]
+  service_checks:
+    - [dns-failure-lab.py, verify, --port, "1053"]
+  learner_checks:
+    - argv: [dig, "@127.0.0.1", -p, "1053", +time=1, +tries=1, +norecurse, +noedns, +short, portal.training.test., A]
+      stdout: 192.0.2.10
+
+dns-http-fixture:
+  description: D3.1 DNS and HTTP fixture on 127.0.0.1 UDP 1053 and TCP 18080.
+  services:
+    - name: dns-http-fixture
+      files: [lab/dns-http-lab.py, lab/dns-failure-lab.py]
+      argv: [dns-http-lab.py, serve, --dns-port, "1053", --http-port, "18080"]
+  service_checks:
+    - [dns-http-lab.py, verify, --dns-port, "1053", --http-port, "18080"]
+  learner_checks:
+    - argv: [dig, "@127.0.0.1", -p, "1053", +time=1, +tries=1, +norecurse, +noedns, +short, orders.training.test., A]
+      stdout: 127.0.0.1
+    - argv: [curl, --noproxy, "*", --max-time, "3", -s, -o, /dev/null, -w, "%{http_code}",
+             --resolve, "catalog.training.test:18080:127.0.0.1", "http://catalog.training.test:18080/health"]
+      stdout: "200"
+
+dns-timing-fixture:
+  description: D3.2 DNS fixture plus the learner's traffic emitter, for two Wireshark capture windows.
+  services:
+    - name: dns-fixture
+      files: [lab/dns-failure-lab.py]
+      argv: [dns-failure-lab.py, serve, --port, "1053"]
+  learner_files: [lab/dns-pattern-lab.py]
+  learner_checks:
+    - argv: [python3, -I, "@lesson@/dns-pattern-lab.py", verify, --port, "1053"]
+      stdout: Three lab DNS controls replied; ready for Wireshark capture.
+
+handoff-case-a:
+  description: Calibrated handoff guided case A on 127.0.0.1 TCP 18086 and 18087.
+  phases: [before, after]
+  services:
+    - name: handoff
+      files: [lab/handoff-lab.py]
+      argv: [handoff-lab.py, serve, --case, a, --phase, "@phase@", --primary-port, "18086", --secondary-port, "18087"]
+  learner_checks:
+    - argv: [curl, -q, --noproxy, "*", --max-time, "3", --http1.1, -s, -o, /dev/null, -w, "%{http_code}", "http://127.0.0.1:18087/control"]
+      stdout: "200"
+
+handoff-case-b:
+  description: Calibrated handoff independent case B on the same ports.
+  phases: [before, after]
+  services:
+    - name: handoff
+      files: [lab/handoff-lab.py]
+      argv: [handoff-lab.py, serve, --case, b, --phase, "@phase@", --primary-port, "18086", --secondary-port, "18087"]
+  learner_checks:
+    - argv: [curl, -q, --noproxy, "*", --max-time, "3", --http1.1, -s, -o, /dev/null, -w, "%{http_code}", "http://127.0.0.1:18087/control"]
+      stdout: "200"
+
+outbound-07-capture:
+  description: The lab-generated outbound capture used by lesson 07 and investigation 07.
+  pcaps: [assets/pcaps/07-suspicious.pcap]
+
+outbound-07-hunt:
+  description: The same capture for Security Onion work (D3.3), staged for Wireshark pivots and imported to the grid.
+  pcaps: [assets/pcaps/07-suspicious.pcap]
+  security_onion_import: [assets/pcaps/07-suspicious.pcap]
+
+explanation-case-a:
+  description: Competing explanations guided case A, recorded on the machine from the explanation fixture.
+  generated_pcaps:
+    - file: comparison-a.pcap
+      files: [lab/explanation-lab.py]
+      serve: [explanation-lab.py, serve, --case, a, --port, "18088"]
+      ready: Explanation fixture ready
+      emit: [explanation-lab.py, emit, --case, a, --port, "18088"]
+      filter: host 127.0.0.1 and tcp port 18088
+  learner_checks:
+    - argv: [tshark, -n, -r, "@lesson@/comparison-a.pcap", -d, "tcp.port==18088,http", -Y, http.request, -T, fields, -e, tcp.stream]
+      lines: 7
+
+explanation-case-b:
+  description: Competing explanations independent case B, recorded the same way.
+  generated_pcaps:
+    - file: comparison-b.pcap
+      files: [lab/explanation-lab.py]
+      serve: [explanation-lab.py, serve, --case, b, --port, "18088"]
+      ready: Explanation fixture ready
+      emit: [explanation-lab.py, emit, --case, b, --port, "18088"]
+      filter: host 127.0.0.1 and tcp port 18088
+  learner_checks:
+    - argv: [tshark, -n, -r, "@lesson@/comparison-b.pcap", -d, "tcp.port==18088,http", -Y, http.request, -T, fields, -e, tcp.stream]
+      lines: 7

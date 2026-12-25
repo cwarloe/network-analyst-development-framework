@@ -95,6 +95,37 @@ class BuildTests(unittest.TestCase):
         for name, _, digest in mod.payloads("dns-http-lab"):
             self.assertRegex(http, _re.escape(name) + r": " + digest)
 
+    @unittest.skipIf(yaml is None, "lesson specs need PyYAML")
+    def test_every_lesson_spec_builds(self):
+        """Each spec names known datasets whose files exist, and packs them."""
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in mod.lesson_names():
+                spec, used = mod.load_lesson(name)
+                mod.build_lesson(Path(tmp), name)
+                folder = Path(tmp) / ("lesson-" + name)
+                with tarfile.open(folder / "nadf_lesson.tar.gz") as tar:
+                    members = set(tar.getnames())
+                self.assertIn(f"nadf_lesson/files/lab/ansible/lessons/{name}.yml", members)
+                for rel in mod.lesson_files(used):
+                    self.assertIn("nadf_lesson/files/" + rel, members)
+                stages = [s for s in mod.STAGES if s in spec]
+                for stage in stages:
+                    body = json.loads((folder / f"ansible-playbook-{stage}.json").read_text())
+                    self.assertEqual(body["roleDetails"][0]["roleVariables"]["nadf_lesson_stage"], stage)
+                    self.assertEqual(body["parentPlaybooks"], ["REPLACE_WITH_ANALYST_WORKSTATION_PLAYBOOK_UUID"])
+                lesson_schema = json.loads((folder / "role-variables-schema-lesson.json").read_text())
+                self.assertEqual(lesson_schema["properties"]["nadf_lesson_stage"]["enum"], stages)
+
+    @unittest.skipIf(yaml is None, "lesson specs need PyYAML")
+    def test_handoff_spec_matches_lesson_ports(self):
+        _, used = mod.load_lesson("calibrated-handoff")
+        lesson = (HERE.parent / "lessons" / "calibrated-handoff-lab.md").read_text()
+        for ds in used.values():
+            for svc in ds.get("services", []):
+                for port in ("18086", "18087"):
+                    self.assertIn(port, svc["argv"])
+                    self.assertIn("127.0.0.1:" + port, lesson)
+
     def test_reproducible(self):
         with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
             mod.build(Path(a)); mod.build(Path(b))

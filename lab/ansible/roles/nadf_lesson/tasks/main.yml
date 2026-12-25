@@ -1,0 +1,79 @@
+---
+# Puts one lesson stage on an analyst workstation built by nadf_analyst_base.
+# Changing the lesson or stage first archives and clears the learner's work and
+# removes the previous stage's fixtures; changing only the phase restarts the
+# fixtures and keeps the work. Authorized disposable training VMs only.
+- name: Resolve the lesson
+  ansible.builtin.include_tasks: load.yml
+
+- name: Read the previous state
+  ansible.builtin.slurp:
+    src: "{{ nadf_lesson_state_file }}"
+  register: nadf_lesson_prev_raw
+  failed_when: false
+
+- name: Compare with the previous stage
+  ansible.builtin.set_fact:
+    nadf_lesson_prev: "{{ (nadf_lesson_prev_raw.content | b64decode | from_json) if nadf_lesson_prev_raw.content is defined else {} }}"
+
+- name: Decide whether this is a new attempt
+  ansible.builtin.set_fact:
+    nadf_lesson_new_attempt: "{{ nadf_lesson_prev.get('lesson') != nadf_lesson or nadf_lesson_prev.get('stage') != nadf_lesson_stage or (nadf_lesson_force_reset | bool) }}"
+
+- name: Archive and clear the previous attempt's work
+  ansible.builtin.include_tasks: archive.yml
+  when: nadf_lesson_new_attempt | bool
+
+- name: Stop fixtures this stage does not use
+  ansible.builtin.include_tasks: stop-units.yml
+  vars:
+    nadf_lesson_keep: "{{ [] if (nadf_lesson_new_attempt | bool) else nadf_lesson_units }}"
+    nadf_lesson_clear_fixtures: "{{ nadf_lesson_new_attempt | bool }}"
+
+- name: Clear the staged evidence for a new attempt
+  ansible.builtin.file:
+    path: "{{ nadf_lesson_data_dir }}"
+    state: absent
+  when: nadf_lesson_new_attempt | bool
+
+- name: Create the evidence folder
+  ansible.builtin.file:
+    path: "{{ nadf_lesson_data_dir }}"
+    state: directory
+    owner: root
+    group: "{{ nadf_analyst_user }}"
+    mode: "0750"
+
+- name: Stage captures and learner files read-only
+  ansible.builtin.copy:
+    src: "{{ nadf_lesson_source_dir }}/{{ item }}"
+    dest: "{{ nadf_lesson_data_dir }}/{{ item | basename }}"
+    owner: root
+    group: "{{ nadf_analyst_user }}"
+    mode: "0640"
+  loop: "{{ (nadf_lesson_ds.pcaps | default([])) + (nadf_lesson_ds.learner_files | default([])) }}"
+
+- name: Link ~/lesson to the evidence
+  ansible.builtin.file:
+    src: "{{ nadf_lesson_data_dir }}"
+    dest: "/home/{{ nadf_analyst_user }}/lesson"
+    state: link
+    owner: "{{ nadf_analyst_user }}"
+    group: "{{ nadf_analyst_user }}"
+    follow: false
+    force: true
+
+- name: Start this stage's fixtures and record its generated captures
+  ansible.builtin.include_tasks: services.yml
+  when: nadf_lesson_ds.services is defined or nadf_lesson_ds.generated_pcaps is defined
+
+- name: Record the stage
+  ansible.builtin.copy:
+    dest: "{{ nadf_lesson_state_file }}"
+    owner: root
+    group: root
+    mode: "0644"
+    content: "{{ {'lesson': nadf_lesson, 'stage': nadf_lesson_stage, 'dataset': nadf_lesson_dataset_name, 'phase': nadf_lesson_current_phase, 'units': nadf_lesson_units} | to_nice_json }}\n"
+
+- name: Check readiness
+  ansible.builtin.include_tasks: verify.yml

@@ -1,0 +1,75 @@
+---
+# Read-only readiness check (tasks_from: verify), run as the learner where it
+# matters. Changes nothing except a throwaway capture in a private temp folder.
+- name: Confirm each tool runs
+  ansible.builtin.command: "{{ item }}"
+  loop:
+    - tshark --version
+    - dumpcap --version
+    - tcpdump --version
+    - dig -v
+    - nslookup -version
+    - curl --version
+    - openssl version
+    - python3 --version
+    - ip -V
+    - ss -V
+    - ping -V
+    - traceroute --version
+  register: nadf_analyst_tools
+  changed_when: false
+  failed_when: nadf_analyst_tools.rc != 0 and not (item.startswith('nslookup') and 'nslookup' in (nadf_analyst_tools.stdout + nadf_analyst_tools.stderr))
+
+- name: Confirm the Wireshark desktop app is installed
+  ansible.builtin.command: dpkg-query -W -f=${Status} wireshark
+  register: nadf_analyst_gui_pkg
+  changed_when: false
+  failed_when: "'install ok installed' not in nadf_analyst_gui_pkg.stdout"
+  when: nadf_analyst_gui
+
+- name: Learner-context checks
+  become: true
+  become_user: "{{ nadf_analyst_user }}"
+  block:
+    - name: Learner can list capture interfaces, including loopback
+      ansible.builtin.command: dumpcap -D
+      register: nadf_analyst_ifaces
+      changed_when: false
+      failed_when: nadf_analyst_ifaces.rc != 0 or not (nadf_analyst_ifaces.stdout_lines | select('search', '\\blo\\b') | list)
+
+    - name: Make a private temp folder for the capture test
+      ansible.builtin.tempfile:
+        state: directory
+        prefix: nadf-capture-check.
+      register: nadf_analyst_tmp
+      changed_when: false
+
+    # dumpcap stops after 4 packets or 10 s; ping supplies the packets.
+    - name: Learner captures real loopback packets without root
+      ansible.builtin.shell: |
+        set -eu
+        out={{ (nadf_analyst_tmp.path ~ '/check.pcapng') | quote }}
+        dumpcap -q -i lo -f icmp -c 4 -a duration:10 -w "$out" &
+        pid=$!
+        sleep 1
+        ping -c 3 -i 0.3 127.0.0.1 >/dev/null
+        wait "$pid"
+        tshark -n -r "$out" -Y icmp -T fields -e frame.number | wc -l
+      args:
+        executable: /bin/bash
+      register: nadf_analyst_capture
+      changed_when: false
+      failed_when: nadf_analyst_capture.rc != 0 or (nadf_analyst_capture.stdout | int) < 2
+  always:
+    - name: Remove the capture test folder
+      ansible.builtin.file:
+        path: "{{ nadf_analyst_tmp.path }}"
+        state: absent
+      when: nadf_analyst_tmp.path is defined
+      changed_when: false
+
+- name: Learner can write to the work folder
+  ansible.builtin.command: "test -w {{ nadf_analyst_work_dir }}"
+  become: true
+  become_user: "{{ nadf_analyst_user }}"
+  changed_when: false

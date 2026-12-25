@@ -1,0 +1,11 @@
+---
+# lessons/dns-timing-patterns.md (D3.2): two capture windows on one fixture.
+lesson: dns-timing-patterns
+environment: network-analyst-base
+worked_example:
+  dataset: dns-timing-fixture
+guided_practice:
+  dataset: dns-timing-fixture
+independent_practice:
+  dataset: dns-timing-fixture
+tools: [wireshark, tshark]

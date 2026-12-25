@@ -1,0 +1,92 @@
+---
+# Installs the analyst tools on an authorized Linux (Debian/Ubuntu) VM and gives
+# the learner packet capture without root: dumpcap keeps its capture
+# capabilities and the learner joins the wireshark group. No firewall, DNS,
+# routing or sign-in changes.
+- name: Refuse anything but Debian or Ubuntu
+  ansible.builtin.assert:
+    that: ansible_facts['os_family'] == 'Debian'
+    fail_msg: nadf_analyst_base supports Debian and Ubuntu guests only.
+    quiet: true
+
+- name: Let members of the wireshark group capture packets
+  ansible.builtin.debconf:
+    name: wireshark-common
+    question: wireshark-common/install-setuid
+    value: "true"
+    vtype: boolean
+
+- name: Install the analyst tools
+  ansible.builtin.apt:
+    name: "{{ nadf_analyst_packages + (nadf_analyst_gui_packages if nadf_analyst_gui else []) }}"
+    state: present
+    update_cache: "{{ nadf_analyst_apt_update }}"
+    cache_valid_time: 3600
+  environment:
+    DEBIAN_FRONTEND: noninteractive
+
+# The debconf answer only takes effect at install; this keeps it true when the
+# package was already there.
+- name: Check dumpcap's capture capabilities
+  ansible.builtin.command: getcap /usr/bin/dumpcap
+  register: nadf_analyst_getcap
+  changed_when: false
+
+- name: Apply the wireshark group capture setting
+  ansible.builtin.command: dpkg-reconfigure -f noninteractive wireshark-common
+  when: "'cap_net_raw' not in nadf_analyst_getcap.stdout"
+  changed_when: true
+
+- name: Create the learner account
+  ansible.builtin.user:
+    name: "{{ nadf_analyst_user }}"
+    shell: /bin/bash
+    create_home: true
+    password_lock: true
+  when: nadf_analyst_create_user
+
+- name: Add the learner to the wireshark group
+  ansible.builtin.user:
+    name: "{{ nadf_analyst_user }}"
+    groups: wireshark
+    append: true
+
+- name: Create the learner's work folder
+  ansible.builtin.file:
+    path: "{{ nadf_analyst_work_dir }}"
+    state: directory
+    owner: "{{ nadf_analyst_user }}"
+    group: "{{ nadf_analyst_user }}"
+    mode: "0750"
+
+- name: Create /etc/nadf
+  ansible.builtin.file:
+    path: /etc/nadf
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Record the base layer
+  ansible.builtin.copy:
+    dest: /etc/nadf/analyst-base
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Managed by the NADF nadf_analyst_base role.
+      learner={{ nadf_analyst_user }}
+      work={{ nadf_analyst_work_dir }}
+      gui={{ nadf_analyst_gui | bool | lower }}
+
+- name: Record the Security Onion Console address
+  ansible.builtin.copy:
+    dest: /etc/nadf/security-onion-url
+    owner: root
+    group: root
+    mode: "0644"
+    content: "{{ nadf_analyst_security_onion_url }}\n"
+  when: nadf_analyst_security_onion_url | length > 0
+
+- name: Check readiness
+  ansible.builtin.include_tasks: verify.yml

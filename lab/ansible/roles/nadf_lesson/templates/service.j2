@@ -1,0 +1,27 @@
+# Managed by the NADF nadf_lesson role: {{ nadf_lesson }} / {{ nadf_lesson_stage }} / {{ nadf_lesson_dataset_name }}{{ (' / ' ~ nadf_lesson_current_phase) if nadf_lesson_current_phase else '' }}
+[Unit]
+Description=NADF lesson fixture {{ item.name }} ({{ nadf_lesson_dataset_name }})
+After=network.target
+# Fixtures refuse address reuse, so a port can stay in TCP TIME_WAIT for about
+# a minute after a restart: keep retrying.
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User={{ nadf_lesson_service_user }}
+Group={{ nadf_lesson_service_user }}
+WorkingDirectory={{ nadf_lesson_fixture_dir }}
+ExecStart=/usr/bin/python3 -I {{ ([nadf_lesson_fixture_dir ~ '/' ~ item.argv[0]] + (item.argv[1:] | map('replace', '@phase@', nadf_lesson_current_phase) | list)) | map('quote') | join(' ') }}
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_UNIX
+LogNamespace=nadf-lesson
+
+[Install]
+WantedBy=multi-user.target

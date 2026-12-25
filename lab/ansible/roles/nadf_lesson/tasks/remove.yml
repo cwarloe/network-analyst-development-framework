@@ -1,0 +1,35 @@
+---
+# After the exercise (tasks_from: remove): archive the learner's work, then take
+# out every lesson fixture, the staged evidence and the state. Keeps the archives.
+- name: Read the previous state
+  ansible.builtin.slurp:
+    src: "{{ nadf_lesson_state_file }}"
+  register: nadf_lesson_prev_raw
+  failed_when: false
+
+- name: Note what was staged
+  ansible.builtin.set_fact:
+    nadf_lesson_prev: "{{ (nadf_lesson_prev_raw.content | b64decode | from_json) if nadf_lesson_prev_raw.content is defined else {} }}"
+
+- name: Archive and clear the learner's work
+  ansible.builtin.include_tasks: archive.yml
+
+- name: Remove every lesson fixture
+  ansible.builtin.include_tasks: stop-units.yml
+  vars:
+    nadf_lesson_keep: []
+    nadf_lesson_clear_fixtures: true
+
+- name: Remove the evidence, the link and the state
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - "{{ nadf_lesson_data_dir }}"
+    - "/home/{{ nadf_analyst_user }}/lesson"
+    - "{{ nadf_lesson_state_file }}"
+
+- name: Remove the fixture account
+  ansible.builtin.user:
+    name: "{{ nadf_lesson_service_user }}"
+    state: absent

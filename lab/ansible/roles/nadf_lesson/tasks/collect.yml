@@ -1,0 +1,22 @@
+---
+# Copy archived attempts to the controller (tasks_from: collect). Read-only on the VM.
+- name: Require a controller folder
+  ansible.builtin.assert:
+    that: nadf_lesson_collect_dir | length > 0
+    fail_msg: Set nadf_lesson_collect_dir to a folder on the controller.
+    quiet: true
+
+- name: Find archived attempts
+  ansible.builtin.find:
+    paths: "{{ nadf_lesson_attempts_dir }}"
+    patterns: "*.tar.gz"
+  register: nadf_lesson_attempts
+
+- name: Copy them to the controller
+  ansible.builtin.fetch:
+    src: "{{ item.path }}"
+    dest: "{{ nadf_lesson_collect_dir }}/{{ inventory_hostname }}/"
+    flat: true
+  loop: "{{ nadf_lesson_attempts.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"

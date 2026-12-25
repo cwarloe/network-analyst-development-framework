@@ -1,0 +1,41 @@
+---
+# Resolve the lesson spec and this stage's dataset (shared by every entry point).
+- name: Require a lesson and a known stage
+  ansible.builtin.assert:
+    that:
+      - nadf_lesson | length > 0
+      - nadf_lesson is match('^[a-z0-9][a-z0-9-]*$')
+      - nadf_lesson_stage in ['worked_example', 'guided_practice', 'independent_practice']
+    fail_msg: Set nadf_lesson to a spec name and nadf_lesson_stage to worked_example, guided_practice or independent_practice.
+    quiet: true
+
+- name: Load the lesson spec
+  ansible.builtin.include_vars:
+    file: "{{ nadf_lesson_source_dir }}/lab/ansible/lessons/{{ nadf_lesson }}.yml"
+    name: nadf_lesson_spec
+
+- name: Load the dataset catalog
+  ansible.builtin.include_vars:
+    file: "{{ nadf_lesson_source_dir }}/lab/ansible/datasets.yml"
+    name: nadf_lesson_datasets
+
+- name: Pick this stage's dataset
+  ansible.builtin.set_fact:
+    nadf_lesson_dataset_name: "{{ nadf_lesson_spec[nadf_lesson_stage].dataset }}"
+    nadf_lesson_ds: "{{ nadf_lesson_datasets[nadf_lesson_spec[nadf_lesson_stage].dataset] }}"
+
+- name: Pick the phase
+  ansible.builtin.set_fact:
+    nadf_lesson_current_phase: "{{ nadf_lesson_phase if nadf_lesson_phase | length > 0 else ((nadf_lesson_ds.phases | default([''])) | first) }}"
+
+- name: Require a phase the dataset has
+  ansible.builtin.assert:
+    that: >-
+      (nadf_lesson_ds.phases is not defined and nadf_lesson_current_phase == '')
+      or nadf_lesson_current_phase in (nadf_lesson_ds.phases | default([]))
+    fail_msg: "Dataset {{ nadf_lesson_dataset_name }} takes phases {{ nadf_lesson_ds.phases | default([]) }}."
+    quiet: true
+
+- name: Name this stage's services
+  ansible.builtin.set_fact:
+    nadf_lesson_units: "{{ (nadf_lesson_ds.services | default([])) | map(attribute='name') | map('regex_replace', '^', 'nadf-lesson-') | list }}"

@@ -1,0 +1,11 @@
+---
+# lessons/calibrated-handoff-lab.md
+lesson: calibrated-handoff
+environment: network-analyst-base
+worked_example:
+  dataset: story-only
+guided_practice:
+  dataset: handoff-case-a
+independent_practice:
+  dataset: handoff-case-b
+tools: [wireshark, tshark, curl]

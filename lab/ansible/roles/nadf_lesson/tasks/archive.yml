@@ -1,0 +1,47 @@
+---
+# Keeps the learner's work before a reset: one root-only archive per attempt,
+# then empties the work folder. An empty folder makes no archive.
+- name: Look for learner work
+  ansible.builtin.find:
+    paths: "{{ nadf_analyst_work_dir }}"
+    file_type: any
+    hidden: true
+  register: nadf_lesson_work
+
+- name: Archive the attempt
+  when: nadf_lesson_work.matched > 0
+  block:
+    - name: Create the attempts folder
+      ansible.builtin.file:
+        path: "{{ nadf_lesson_attempts_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+
+    - name: Name the archive
+      ansible.builtin.set_fact:
+        nadf_lesson_archive: >-
+          {{ nadf_lesson_attempts_dir }}/{{ now(utc=true, fmt='%Y%m%dT%H%M%SZ') }}-{{
+          nadf_lesson_prev.get('lesson', 'unstaged') }}-{{ nadf_lesson_prev.get('stage', 'none') }}{{
+          ('-' ~ nadf_lesson_prev.phase) if nadf_lesson_prev.get('phase') else '' }}.tar.gz
+
+    - name: Write the archive
+      ansible.builtin.command:
+        argv: [tar, --create, --gzip, --file, "{{ nadf_lesson_archive }}", --directory, "{{ nadf_analyst_work_dir }}", .]
+        creates: "{{ nadf_lesson_archive }}"
+
+    - name: Keep the archive root-only
+      ansible.builtin.file:
+        path: "{{ nadf_lesson_archive }}"
+        owner: root
+        group: root
+        mode: "0600"
+
+    - name: Empty the work folder
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ nadf_lesson_work.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"

@@ -134,6 +134,51 @@ ANSIBLE_ROLES_PATH=lab/ansible/roles ansible-playbook -i <inventory> lab/ansible
 
 [`capture/`](capture/README.md) uses the same range to make graded packet captures for lessons: a baseline and each case at three noise levels, each checked against its case, with Zeek logs, extracted files and Suricata alerts derived from the pcap. Its README is instructor-only.
 
+## Build the reusable analyst lab
+
+New lessons should not need a new VM. The analyst lab has three layers, matching [Provision the lab before grading it](../AGENTS.md#provision-the-lab-before-grading-it):
+
+| Layer | What it holds | Code |
+|---|---|---|
+| Base image | Wireshark and tshark, tcpdump, dig and nslookup, curl, OpenSSL, Python 3, ip, ss, ping, traceroute, mtr, netcat; the learner account in the `wireshark` group so it can capture without root; a `~/work` folder | [`ansible/roles/nadf_analyst_base`](ansible/roles/nadf_analyst_base) |
+| Lesson stage | The evidence and fixtures for one stage of one lesson: captures staged read-only in `~/lesson`, captures recorded on the machine from a fixture's genuine loopback traffic, instructor fixtures as hidden loopback services, a phase such as before/after | [`ansible/roles/nadf_lesson`](ansible/roles/nadf_lesson) |
+| Learner state | The learner's `~/work`, archived to a root-only `/var/lib/nadf/attempts/` file before every reset or stage change | the same role |
+
+A lesson names one dataset per stage in a small spec, and the dataset catalog says what each dataset puts on the machine:
+
+```yaml
+# ansible/lessons/calibrated-handoff.yml
+lesson: calibrated-handoff
+environment: network-analyst-base
+worked_example:
+  dataset: story-only
+guided_practice:
+  dataset: handoff-case-a
+independent_practice:
+  dataset: handoff-case-b
+tools: [wireshark, tshark, curl]
+```
+
+[`ansible/datasets.yml`](ansible/datasets.yml) defines `handoff-case-a` as the handoff fixture on ports 18086 and 18087 with phases `before` and `after`, plus a learner-side readiness check. Specs exist for [Episode 11, competing explanations](ansible/lessons/competing-explanations.yml), [the calibrated handoff](ansible/lessons/calibrated-handoff.yml), [D2.3](ansible/lessons/dns-failure-lab.yml), [D3.1](ansible/lessons/dns-http-troubleshooting.yml), [D3.2](ansible/lessons/dns-timing-patterns.yml) and [lesson 07 with D3.3](ansible/lessons/when-its-suspicious.yml). A new lesson needs a spec and, if its evidence is new, a dataset entry; expected results stay in the reviewer guide.
+
+```bash
+# Base image plus one stage
+ANSIBLE_ROLES_PATH=lab/ansible/roles ansible-playbook -i <approved inventory> lab/ansible/analyst-lab.yml \
+  -e nadf_analyst_user=<learner> -e nadf_lesson=calibrated-handoff -e nadf_lesson_stage=guided_practice
+```
+
+Rerun with another `nadf_lesson_stage` (or lesson) to move on: the learner's work is archived and cleared, the old fixtures are removed and the new stage is staged. Add `-e nadf_lesson_phase=after` to switch phase; that restarts the fixture and keeps the work. `--tags base` builds only the base layer for an image, `--tags verify` checks readiness without changes, `--tags reset` starts a new attempt at the same stage, `--tags collect -e nadf_lesson_collect_dir=<folder>` copies the archived attempts to the controller, and `--tags remove` takes the lesson off and keeps the archives. Every readiness check uses the learner's own tools as the learner: a loopback capture with `dumpcap`, the dataset's `dig` or `curl` checks, `tshark` on each staged capture, and a check that the fixture source is unreadable.
+
+**Tested locally** with [`ansible/test-analyst-lab-in-container.sh`](ansible/test-analyst-lab-in-container.sh) on Ubuntu 24.04 systemd containers, December 25, 2026, all 49 checks passing: clean install and an unchanged second run; the learner's own loopback captures of the handoff case A before and after (TCP refusal, 403, 200) and case B; the phase change keeping work; the stage change and reset archiving it; D2.3 through the learner's `dig` (NOERROR, NOERROR, NXDOMAIN, SERVFAIL, no reply); D3.1 through `dig` and `curl`; D3.2 with 24 queries and 24 replies in the learner's capture; `07-suspicious.pcap` staged read-only, matching its pin, with the 40 TXT queries lesson 07 reports; Episode 11's `comparison-a.pcap` and `comparison-b.pcap` recorded on the machine from the explanation fixture (7 HTTP requests each, the report answered 202 and 403), kept on a rerun and recorded fresh on a reset; the fixture back after two reboots; collect and remove; and a fresh container from the saved base image staging a lesson with no package install, including from the packaged role archives with no repository on the machine. These are containers, not RangeOS VMs.
+
+**Packaged for RangeOS, not yet run there.** `python3 lab/rangeos/build.py --out build/rangeos --lesson <name>` writes `lesson-<name>/`: both role archives (the lesson's spec, catalog and files inside), their variable schemas, a base playbook body and one playbook body per stage whose parent is the base playbook. The intended use is one scenario per stage, each with the same analyst VM specification and its stage playbook, so a worked example, guided case and independent case are three scenarios on one image. Whether RangeOS runs a parent playbook before its child, and whether a stage change on a running VM should rerun the playbook or restore a clean snapshot first, are still to be checked on a range; [`tools/rangeos-provision.py`](../tools/rangeos-provision.py) does the uploads once you say yes for an environment.
+
+**Proposed, not yet run:**
+
+- **Security Onion import.** [`ansible/security-onion-import.yml`](ansible/security-onion-import.yml) copies a stage's `security_onion_import` captures to a Security Onion Import, Eval or Standalone node and runs the documented `so-import-pcap` once per file, printing each result link for the learner. Locally it ran against a stand-in `so-import-pcap` that only prints a link (copy, one run per file, link shown, a stage with no import skipped); it has not been run against a grid, and neither have [the manual steps](capture/SECURITY-ONION-IMPORT.md) it follows.
+- **Windows analyst workstation.** [`windows/Install-NadfAnalyst.ps1`](windows/Install-NadfAnalyst.ps1) installs Wireshark, Python and OpenSSL with winget and checks readiness. It has not run on Windows. Npcap's free edition cannot be installed silently ("Silent install is available only for Npcap OEM", [Npcap Users' Guide](https://npcap.com/guide/npcap-users-guide.html)), so a Windows image needs Npcap installed once by hand, or an OEM licence. Windows lesson stages would use the same Python fixtures; a Windows counterpart of `nadf_lesson` is not written yet.
+- **Return to RapidCMI5.** Console launch, return to instruction and completion are range-side checks in [the import steps](rangeos/IMPORT-STEPS.md).
+
 ## Why not just download a public dataset
 
 [R004](../docs/research/R004-pcap-and-telemetry-sourcing.md) worked out which public corpora can lawfully be republished under this repository's license. The answer is: some of them, with citations. That research stands and those sources are still the right choice for lesson 07, where realistic attack traffic matters more than control.

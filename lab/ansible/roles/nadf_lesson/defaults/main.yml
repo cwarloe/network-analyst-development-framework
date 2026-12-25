@@ -1,0 +1,26 @@
+---
+# One lesson stage on top of nadf_analyst_base: evidence, fixtures and learner
+# state from lab/ansible/lessons/<lesson>.yml and lab/ansible/datasets.yml.
+nadf_lesson: ""
+# worked_example, guided_practice or independent_practice
+nadf_lesson_stage: worked_example
+# For datasets with phases (before/after); empty picks the dataset's first phase.
+nadf_lesson_phase: ""
+# true starts a new attempt at the same stage: archive and clear the learner's
+# work, restage the evidence and restart the fixtures (--tags reset sets it).
+nadf_lesson_force_reset: false
+nadf_analyst_user: analyst
+nadf_analyst_work_dir: "/home/{{ nadf_analyst_user }}/work"
+# Where the repository files are: the playbook points this at the repo root; a
+# packaged role archive carries the same paths under files/.
+nadf_lesson_source_dir: "{{ role_path }}/files"
+# Staged evidence the learner reads (~/lesson links here).
+nadf_lesson_data_dir: /srv/nadf/lesson
+# Instructor fixtures, hidden from the learner.
+nadf_lesson_fixture_dir: /opt/nadf/lesson
+nadf_lesson_service_user: nadf-lesson
+# Archives of the learner's work, kept before every reset or stage change.
+nadf_lesson_attempts_dir: /var/lib/nadf/attempts
+nadf_lesson_state_file: /etc/nadf/lesson-state.json
+# Controller folder that --tags collect copies the archives into.
+nadf_lesson_collect_dir: ""

@@ -1,0 +1,71 @@
+---
+- name: Create the fixture account
+  ansible.builtin.user:
+    name: "{{ nadf_lesson_service_user }}"
+    system: true
+    create_home: false
+    shell: /usr/sbin/nologin
+
+- name: Create the hidden fixture folder
+  ansible.builtin.file:
+    path: "{{ nadf_lesson_fixture_dir }}"
+    state: directory
+    owner: root
+    group: "{{ nadf_lesson_service_user }}"
+    mode: "0750"
+
+- name: Install the fixture files
+  ansible.builtin.copy:
+    src: "{{ nadf_lesson_source_dir }}/{{ item }}"
+    dest: "{{ nadf_lesson_fixture_dir }}/{{ item | basename }}"
+    owner: root
+    group: "{{ nadf_lesson_service_user }}"
+    mode: "0640"
+  loop: "{{ ((nadf_lesson_ds.services | default([])) + (nadf_lesson_ds.generated_pcaps | default([]))) | map(attribute='files') | flatten | unique }}"
+  register: nadf_lesson_files
+
+- name: Install the capture generator
+  ansible.builtin.template:
+    src: generate_capture.py
+    dest: "{{ nadf_lesson_fixture_dir }}/.generate_capture.py"
+    owner: root
+    group: root
+    mode: "0700"
+  when: nadf_lesson_ds.generated_pcaps is defined
+
+- name: Record genuine traffic for each generated capture
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/python3
+      - -I
+      - "{{ nadf_lesson_fixture_dir }}/.generate_capture.py"
+      - "{{ {'fixture_dir': nadf_lesson_fixture_dir, 'service_user': nadf_lesson_service_user, 'group': nadf_analyst_user,
+            'out': nadf_lesson_data_dir ~ '/' ~ item.file, 'serve': item.serve, 'emit': item.emit,
+            'ready': item.ready, 'filter': item.filter} | to_json }}"
+  loop: "{{ nadf_lesson_ds.generated_pcaps | default([]) }}"
+  loop_control:
+    label: "{{ item.file }}"
+  register: nadf_lesson_generated
+  changed_when: nadf_lesson_generated.stdout == "generated"
+
+- name: Install the fixture units
+  ansible.builtin.template:
+    src: service.j2
+    dest: "/etc/systemd/system/nadf-lesson-{{ item.name }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ nadf_lesson_ds.services | default([]) }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: nadf_lesson_unit_files
+
+- name: Start the fixtures, restarting any whose files, unit or phase changed
+  ansible.builtin.systemd_service:
+    name: "nadf-lesson-{{ item.item.name }}"
+    enabled: true
+    state: "{{ 'restarted' if (item.changed or nadf_lesson_files.changed) else 'started' }}"
+    daemon_reload: true
+  loop: "{{ nadf_lesson_unit_files.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"

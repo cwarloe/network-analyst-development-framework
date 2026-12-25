@@ -1,0 +1,11 @@
+---
+# lessons/dns-http-troubleshooting.md (D3.1): all three parts use the same fixture.
+lesson: dns-http-troubleshooting
+environment: network-analyst-base
+worked_example:
+  dataset: dns-http-fixture
+guided_practice:
+  dataset: dns-http-fixture
+independent_practice:
+  dataset: dns-http-fixture
+tools: [dig, curl]

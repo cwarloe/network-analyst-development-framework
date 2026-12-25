@@ -1,0 +1,7 @@
+---
+# New attempt at the current stage (tasks_from: reset): archive and clear the
+# learner's work, restage the evidence, restart the fixtures, clear their log.
+- name: Reset the stage
+  ansible.builtin.include_tasks: main.yml
+  vars:
+    nadf_lesson_force_reset: true

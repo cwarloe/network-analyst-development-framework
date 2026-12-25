@@ -1,0 +1,13 @@
+---
+# lessons/07-when-its-suspicious.md (worked and guided), then
+# lessons/dns-independent-investigation.md (D3.3) in Security Onion. Both use
+# the same capture, so D3.3 after lesson 07 is practice, not unfamiliar transfer.
+lesson: when-its-suspicious
+environment: network-analyst-base
+worked_example:
+  dataset: outbound-07-capture
+guided_practice:
+  dataset: outbound-07-capture
+independent_practice:
+  dataset: outbound-07-hunt
+tools: [wireshark, tshark, security-onion]

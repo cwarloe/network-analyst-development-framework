@@ -1,0 +1,64 @@
+---
+# Reusable analyst workstation plus one lesson stage, on authorized disposable
+# Linux training VMs. The lesson spec names a dataset per stage (lessons/, datasets.yml).
+#   ansible-playbook -i <approved inventory> lab/ansible/analyst-lab.yml \
+#     -e nadf_lesson=calibrated-handoff -e nadf_lesson_stage=guided_practice
+# Switch stage or lesson:  rerun with other values (the learner's work is archived first)
+# Switch phase:            add -e nadf_lesson_phase=after (work kept, fixture restarted)
+# Base image only:         add --tags base
+# Readiness only:          add --tags verify
+# New attempt, same stage: add --tags reset
+# Copy archived work out:  add --tags collect -e nadf_lesson_collect_dir=<folder>
+# Remove the lesson:       add --tags remove
+- name: NADF analyst lab
+  hosts: all
+  become: true
+  tasks:
+    - name: Analyst workstation tools and capture access
+      ansible.builtin.include_role:
+        name: nadf_analyst_base
+        apply:
+          tags: [install, base]
+      tags: [install, base]
+    - name: Lesson stage
+      ansible.builtin.include_role:
+        name: nadf_lesson
+        apply:
+          tags: [install]
+      vars:
+        nadf_lesson_source_dir: "{{ playbook_dir }}/../.."
+      tags: [install]
+      when: nadf_lesson | default('') | length > 0
+    - name: Readiness check only
+      ansible.builtin.include_role:
+        name: "{{ item }}"
+        tasks_from: verify
+        apply:
+          tags: [verify]
+      loop: "{{ ['nadf_analyst_base'] + (['nadf_lesson'] if nadf_lesson | default('') | length > 0 else []) }}"
+      vars:
+        nadf_lesson_source_dir: "{{ playbook_dir }}/../.."
+      tags: [never, verify]
+    - name: New attempt at the same stage
+      ansible.builtin.include_role:
+        name: nadf_lesson
+        tasks_from: reset
+        apply:
+          tags: [reset]
+      vars:
+        nadf_lesson_source_dir: "{{ playbook_dir }}/../.."
+      tags: [never, reset]
+    - name: Copy archived attempts to the controller
+      ansible.builtin.include_role:
+        name: nadf_lesson
+        tasks_from: collect
+        apply:
+          tags: [collect]
+      tags: [never, collect]
+    - name: Remove the lesson
+      ansible.builtin.include_role:
+        name: nadf_lesson
+        tasks_from: remove
+        apply:
+          tags: [remove]
+      tags: [never, remove]

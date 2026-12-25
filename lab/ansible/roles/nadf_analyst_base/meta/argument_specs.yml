@@ -1,0 +1,19 @@
+---
+argument_specs:
+  main:
+    short_description: Install the reusable Linux analyst workstation tools and learner capture access
+    options:
+      nadf_analyst_user: {type: str, description: Learner account.}
+      nadf_analyst_create_user: {type: bool, description: Create the learner account (locked password) if missing.}
+      nadf_analyst_apt_update: {type: bool, description: Refresh the package index first; false for images with no mirror.}
+      nadf_analyst_gui: {type: bool, description: Install the Wireshark desktop app as well as the CLI tools.}
+      nadf_analyst_packages: {type: list, elements: str, description: CLI packages.}
+      nadf_analyst_gui_packages: {type: list, elements: str, description: Desktop packages.}
+      nadf_analyst_work_dir: {type: str, description: Learner-owned folder for work that resets preserve.}
+      nadf_analyst_security_onion_url: {type: str, description: Security Onion Console address for lessons that use it; empty skips it.}
+  verify:
+    short_description: Read-only readiness check, including a learner loopback capture without root
+    options:
+      nadf_analyst_user: {type: str, description: Learner account.}
+      nadf_analyst_gui: {type: bool, description: Check the Wireshark desktop app too.}
+      nadf_analyst_work_dir: {type: str, description: Learner work folder.}

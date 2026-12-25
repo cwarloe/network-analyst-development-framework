@@ -1,0 +1,89 @@
+---
+# Read-only readiness for the current stage (tasks_from: verify). Changes nothing.
+- name: Resolve the lesson
+  ansible.builtin.include_tasks: load.yml
+  when: nadf_lesson_ds is not defined
+
+- name: Confirm each fixture is active
+  ansible.builtin.command: "systemctl is-active {{ item }}"
+  loop: "{{ nadf_lesson_units }}"
+  register: nadf_lesson_active
+  changed_when: false
+  # Up to about 90 s: after a restart a port can be in TCP TIME_WAIT.
+  retries: 30
+  delay: 3
+  until: nadf_lesson_active.stdout == "active"
+
+- name: Run the fixtures' own checks
+  ansible.builtin.command:
+    argv: "{{ ['/usr/bin/python3', '-I', nadf_lesson_fixture_dir ~ '/' ~ item[0]] + item[1:] }}"
+  loop: "{{ nadf_lesson_ds.service_checks | default([]) }}"
+  register: nadf_lesson_service_check
+  retries: 10
+  delay: 3
+  until: nadf_lesson_service_check.rc == 0
+  changed_when: false
+
+- name: Digest the source copies on the controller
+  ansible.builtin.stat:
+    path: "{{ nadf_lesson_source_dir }}/{{ item }}"
+    checksum_algorithm: sha256
+  loop: "{{ (nadf_lesson_ds.pcaps | default([])) + (nadf_lesson_ds.learner_files | default([])) }}"
+  register: nadf_lesson_source_stat
+  delegate_to: localhost
+  become: false
+
+- name: Confirm each staged file matches its source
+  ansible.builtin.stat:
+    path: "{{ nadf_lesson_data_dir }}/{{ item.item | basename }}"
+    checksum_algorithm: sha256
+  loop: "{{ nadf_lesson_source_stat.results }}"
+  loop_control:
+    label: "{{ item.item | basename }}"
+  register: nadf_lesson_staged
+  failed_when: not nadf_lesson_staged.stat.exists or nadf_lesson_staged.stat.checksum != item.stat.checksum
+
+- name: Learner-context checks
+  become: true
+  become_user: "{{ nadf_analyst_user }}"
+  block:
+    - name: Learner's own tools see the stage
+      ansible.builtin.command:
+        argv: "{{ item.argv | map('replace', '@lesson@', '/home/' ~ nadf_analyst_user ~ '/lesson') | map('replace', '@phase@', nadf_lesson_current_phase) | list }}"
+      loop: "{{ nadf_lesson_ds.learner_checks | default([]) }}"
+      loop_control:
+        label: "{{ item.argv[0] }} {{ item.argv[-1] }}"
+      register: nadf_lesson_learner_check
+      retries: 10
+      delay: 3
+      until: >-
+        nadf_lesson_learner_check.rc == 0 and
+        ((nadf_lesson_learner_check.stdout_lines | length == item.lines | int) if item.lines is defined
+         else (nadf_lesson_learner_check.stdout | trim == item.stdout | string))
+      changed_when: false
+
+    - name: Learner reads every staged capture with tshark
+      ansible.builtin.command:
+        argv: [tshark, -n, -r, "/home/{{ nadf_analyst_user }}/lesson/{{ item | basename }}", -c, "1", -T, fields, -e, frame.number]
+      loop: "{{ (nadf_lesson_ds.pcaps | default([])) + ((nadf_lesson_ds.generated_pcaps | default([])) | map(attribute='file') | list) }}"
+      register: nadf_lesson_tshark
+      changed_when: false
+      failed_when: nadf_lesson_tshark.rc != 0 or nadf_lesson_tshark.stdout | trim != "1"
+
+    - name: Check whether the learner can read the fixture files
+      ansible.builtin.command: "test -r {{ nadf_lesson_fixture_dir }}/{{ item | basename }}"
+      loop: "{{ ((nadf_lesson_ds.services | default([])) + (nadf_lesson_ds.generated_pcaps | default([]))) | map(attribute='files') | flatten | unique }}"
+      register: nadf_lesson_readable
+      changed_when: false
+      failed_when: nadf_lesson_readable.rc == 0
+
+    - name: Learner can write to the work folder
+      ansible.builtin.command: "test -w {{ nadf_analyst_work_dir }}"
+      changed_when: false
+
+- name: Report the stage
+  ansible.builtin.debug:
+    msg: >-
+      Ready: {{ nadf_lesson }} {{ nadf_lesson_stage }} ({{ nadf_lesson_dataset_name }}{{
+      (', phase ' ~ nadf_lesson_current_phase) if nadf_lesson_current_phase else '' }}).
+      The learner's tools work and the fixture files are hidden.

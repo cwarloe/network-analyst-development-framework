@@ -1,0 +1,11 @@
+---
+# lessons/dns-failure-lab.md (D2.3): all three parts use the same fixture.
+lesson: dns-failure-lab
+environment: network-analyst-base
+worked_example:
+  dataset: dns-failure-fixture
+guided_practice:
+  dataset: dns-failure-fixture
+independent_practice:
+  dataset: dns-failure-fixture
+tools: [dig, nslookup]

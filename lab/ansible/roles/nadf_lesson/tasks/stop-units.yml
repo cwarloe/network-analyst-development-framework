@@ -1,0 +1,47 @@
+---
+# Stops and removes nadf-lesson-* units not in nadf_lesson_keep.
+- name: Find fixture units
+  ansible.builtin.find:
+    paths: /etc/systemd/system
+    patterns: "nadf-lesson-*.service"
+  register: nadf_lesson_found
+
+- name: Stop and disable fixtures not kept
+  ansible.builtin.systemd_service:
+    name: "{{ item.path | basename | regex_replace('\\.service$', '') }}"
+    state: stopped
+    enabled: false
+  loop: "{{ nadf_lesson_found.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: (item.path | basename | regex_replace('\.service$', '')) not in nadf_lesson_keep
+
+- name: Remove their unit files
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ nadf_lesson_found.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: (item.path | basename | regex_replace('\.service$', '')) not in nadf_lesson_keep
+  register: nadf_lesson_removed_units
+
+- name: Reload systemd after removing units
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+  when: nadf_lesson_removed_units.changed
+
+- name: Remove the old fixture files
+  ansible.builtin.file:
+    path: "{{ nadf_lesson_fixture_dir }}"
+    state: absent
+  when: nadf_lesson_clear_fixtures | default(false) | bool
+
+- name: Empty the fixtures' instructor log
+  ansible.builtin.command: "{{ item }}"
+  loop:
+    - journalctl --namespace=nadf-lesson --rotate
+    - journalctl --namespace=nadf-lesson --vacuum-time=1s
+  when: nadf_lesson_keep | length == 0 and nadf_lesson_found.matched > 0
+  changed_when: true
+  failed_when: false

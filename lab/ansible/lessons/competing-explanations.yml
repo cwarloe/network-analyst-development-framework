@@ -1,0 +1,12 @@
+---
+# lessons/competing-explanations-lab.md (Episode 11): the story capture, then
+# two practice captures recorded on the machine from genuine loopback traffic.
+lesson: competing-explanations
+environment: network-analyst-base
+worked_example:
+  dataset: outbound-07-capture
+guided_practice:
+  dataset: explanation-case-a
+independent_practice:
+  dataset: explanation-case-b
+tools: [wireshark, tshark]

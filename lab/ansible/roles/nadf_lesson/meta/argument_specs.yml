@@ -1,0 +1,30 @@
+---
+argument_specs:
+  main:
+    short_description: Put one lesson stage (evidence, fixtures, learner state) on an analyst workstation
+    options:
+      nadf_lesson: {type: str, required: true, description: Lesson spec name in lab/ansible/lessons.}
+      nadf_lesson_stage: {type: str, choices: [worked_example, guided_practice, independent_practice], description: Stage to stage.}
+      nadf_lesson_phase: {type: str, description: Phase for datasets that have phases; empty picks the first.}
+      nadf_lesson_force_reset: {type: bool, description: Start a new attempt at the same stage.}
+      nadf_analyst_user: {type: str, description: Learner account from nadf_analyst_base.}
+      nadf_analyst_work_dir: {type: str, description: Learner work folder that resets archive.}
+      nadf_lesson_source_dir: {type: path, description: Controller folder holding the repository paths the spec names.}
+      nadf_lesson_data_dir: {type: str, description: Learner-readable evidence folder.}
+      nadf_lesson_fixture_dir: {type: str, description: Instructor-only fixture folder.}
+      nadf_lesson_service_user: {type: str, description: System account the fixtures run as.}
+      nadf_lesson_attempts_dir: {type: str, description: Root-only folder of archived attempts.}
+      nadf_lesson_state_file: {type: str, description: Record of the current lesson, stage and phase.}
+      nadf_lesson_collect_dir: {type: str, description: Controller folder for --tags collect.}
+  verify:
+    short_description: Read-only readiness for the current stage, using the learner's own tools
+    options:
+      nadf_lesson: {type: str, required: true, description: Lesson spec name.}
+      nadf_lesson_stage: {type: str, choices: [worked_example, guided_practice, independent_practice], description: Stage.}
+      nadf_lesson_phase: {type: str, description: Phase.}
+  reset:
+    short_description: New attempt at the current stage; archives the learner's work first
+  collect:
+    short_description: Copy archived attempts to the controller
+  remove:
+    short_description: Archive the learner's work and remove every lesson fixture and the staged evidence
