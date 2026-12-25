@@ -16,6 +16,9 @@ on:
       - lab/test_http_timing_lab.py
       - lab/check-http-timing-native.py
       - lab/check-capture-scope-native.py
+      - lab/handoff-lab.py
+      - lab/test_handoff_lab.py
+      - lab/check-handoff-native.py
       - .github/workflows/layered-live-tools.yml
 
 permissions:
@@ -43,3 +46,7 @@ jobs:
         run: python3 lab/check-http-timing-native.py
       - name: Capture simultaneous restricted and broad views
         run: python3 lab/check-capture-scope-native.py
+      - name: Verify before/after judgment cases with native curl and packet dissection
+        run: |
+          python3 -m unittest discover -s lab -p test_handoff_lab.py -v
+          python3 lab/check-handoff-native.py

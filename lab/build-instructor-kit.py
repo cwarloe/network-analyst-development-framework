@@ -19,12 +19,14 @@ FIXTURES = (
     "dns-pattern-lab.py", "tls-visibility-lab.py", "layered-service-lab.py",
     "test_dns_live_labs.py", "test_tls_visibility_lab.py", "test_layered_service_lab.py",
     "http-timing-lab.py", "test_http_timing_lab.py",
+    "handoff-lab.py", "test_handoff_lab.py", "check-handoff-native.py",
 )
 REVIEWERS = (
     "dns-foundations", "dns-answer-variation", "dns-first-hunt", "dns-failure-lab",
     "dns-http-troubleshooting", "dns-timing-patterns", "dns-independent-investigation",
     "tcp-http-live-conversation", "tls-live-visibility", "layered-service-investigation",
     "shared-gateway-investigation", "http-response-timing", "capture-scope-investigation",
+    "calibrated-handoff-lab",
 )
 CAPTURES = {**native.CAPTURES, **transport.CAPTURES}
 FILES = (
@@ -32,6 +34,7 @@ FILES = (
     *("lab/" + item for item in FIXTURES),
     *("lessons/" + unit[2] + ".md" for unit in native.UNITS + transport.UNITS),
     "lessons/http-response-timing.md", "lessons/capture-scope-investigation.md",
+    "lessons/calibrated-handoff-lab.md",
     *("lessons/" + item + "-reviewer.md" for item in REVIEWERS),
     *("lessons/" + item for item in native.HELP),
     *("assets/pcaps/" + item for item in CAPTURES),
@@ -75,7 +78,7 @@ def build(out, revision, root=ROOT):
             info.create_system = 3
             info.external_attr = 0o100644 << 16
             archive.writestr(info, data)
-    print(f"Wrote {len(files)} files (13 AUs + 2 supplemental lessons, 13 reviewer guides, 5 captures): {out}")
+    print(f"Wrote {len(files)} files (13 AUs + 3 supplemental lessons, 14 reviewer guides, 5 captures): {out}")
 
 
 def main():

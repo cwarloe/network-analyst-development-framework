@@ -11,6 +11,8 @@
 - **Requires:** nothing. The analysis is supplied. No capture data or tooling.
 - **Assumes:** lessons 01 through 07. This lesson adds no new technical subject matter; it is where the reasoning becomes something another person can use.
 
+**Native-tool practice:** After the written lesson, use [What can you responsibly say?](calibrated-handoff-lab.md) to make and revise the same two-audience handoffs from actual local TCP/HTTP observations in distinct cases.
+
 ## Why this lesson exists
 
 An analysis nobody can act on is not finished. It is a private opinion with citations.

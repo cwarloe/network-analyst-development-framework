@@ -187,7 +187,7 @@ Backstory is author knowledge unless it earns space by affecting an analytical d
 - **Problem/discomfort:** 94% of authentication failures used a recently changed path, making the change a leading but unverified explanation; a 6% residue has different possible causes.
 - **Characters:** Nia, with Dana deliberately distant and Leah present only if workflow consequence requires her.
 - **Technical/capability target:** proportionate judgment, confidence basis and breaker, reversibility, cost of waiting, stopping points, role boundaries, and audience adaptation; JU-1–JU-4, CT-1–CT-4.
-- **Reuse:** [lesson 08](lessons/08-judgment-and-handoff.md).
+- **Reuse:** [lesson 08](lessons/08-judgment-and-handoff.md); [native-tool practice](lessons/calibrated-handoff-lab.md) develops the two-audience handoff with separate live cases and a later verification step.
 - **Build:** preserve the 94%/6% case; require separate judgments, a technical handoff, a manager summary, identical claim strength, gaps, action, and stopping condition.
 - **Payoff/continuity:** Nia can decide and Leah can act without either receiving false certainty. Dana does not edit the products before delivery.
 - **Deferred:** executive politics, governance, metrics, detection priorities, and leadership systems.
