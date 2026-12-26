@@ -1,0 +1,40 @@
+name: Offline HTML lessons
+
+# Builds the HTML follow-along lessons (lab/build-offline-lessons.py) for use
+# without RangeOS or Moodle. The artifact is one download of plain folders:
+# open index.html; captures are in pcaps/.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'lessons/*.md'
+      - 'assets/pcaps/*.pcap'
+      - lab/build-offline-lessons.py
+      - lab/build-dns-course.py
+      - lab/build-transport-course.py
+      - lab/ansible/lessons/**
+      - .github/workflows/offline-lessons.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Python-Markdown and PyYAML
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq python3-markdown python3-yaml
+      - name: Build and check the pages
+        run: python3 lab/build-offline-lessons.py --out build/offline-lessons
+      - name: Upload the pages
+        uses: actions/upload-artifact@v4
+        with:
+          name: nadf-offline-lessons
+          path: build/offline-lessons
+          if-no-files-found: error
+          retention-days: 30

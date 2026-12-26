@@ -4,6 +4,7 @@
 # the same capture, so D3.3 after lesson 07 is practice, not unfamiliar transfer.
 lesson: when-its-suspicious
 environment: network-analyst-base
+sources: [lessons/07-when-its-suspicious.md, lessons/dns-independent-investigation.md]
 worked_example:
   dataset: outbound-07-capture
 guided_practice:

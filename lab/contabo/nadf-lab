@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# nadf-lab: set up NADF lessons on this one lab box (installed by bootstrap.sh).
+#   nadf-lab list                              lessons and their stages
+#   nadf-lab stage <lesson> <stage> [phase]    stage one part of a lesson
+#   nadf-lab phase <phase>                     switch phase, keep the learner's work
+#   nadf-lab status | verify | reset           current stage, readiness, new attempt
+#   nadf-lab collect <folder>                  copy archived learner work to a folder
+#   nadf-lab remove                            take the lesson off (archives kept)
+#   nadf-lab update                            pull the latest NADF lessons and tools
+#   nadf-lab range up|case <name>|verify|fetch|down   the DNS range, on this box
+# Stages: worked_example, guided_practice, independent_practice.
+set -euo pipefail
+conf=/etc/nadf/lab.conf
+[ -r "$conf" ] && . "$conf"
+LEARNER=${LEARNER:-analyst} REPO=${REPO:-/opt/nadf/repo} REF=${REF:-main}
+state=/etc/nadf/lesson-state.json
+log=/var/log/nadf-lab.log
+
+need_root() { [ "$(id -u)" = 0 ] || { echo "Run with sudo: sudo nadf-lab $*" >&2; exit 1; }; }
+play() {
+  ANSIBLE_ROLES_PATH="$REPO/lab/ansible/roles" ANSIBLE_NOCOLOR=1 ansible-playbook -i localhost, -c local \
+    "$REPO/lab/ansible/analyst-lab.yml" -e "nadf_analyst_user=$LEARNER" "$@" > "$log" 2>&1 \
+    || { tail -25 "$log"; echo "nadf-lab: failed; full log in $log" >&2; exit 1; }
+  grep -o '"msg": "Ready: .*' "$log" | tail -1 | sed 's/^"msg": "//; s/"$//' || true
+}
+current() { python3 -c "import json,sys;d=json.load(open('$state'));print(d.get('$1',''))" 2>/dev/null; }
+
+cmd=${1:-help}; shift || true
+case $cmd in
+  list)
+    for f in "$REPO"/lab/ansible/lessons/*.yml; do
+      python3 - "$f" <<'PY'
+import sys, yaml
+s = yaml.safe_load(open(sys.argv[1]))
+stages = [k for k in ("worked_example", "guided_practice", "independent_practice") if k in s]
+print(f"{s['lesson']:<26} {' '.join(stages)}")
+for src in s.get("sources", []):
+    print(f"{'':<26} from {src}")
+PY
+    done ;;
+  stage)
+    need_root stage; [ $# -ge 2 ] || { echo "usage: nadf-lab stage <lesson> <stage> [phase]" >&2; exit 2; }
+    extra=(); [ $# -ge 3 ] && extra=(-e "nadf_lesson_phase=$3")
+    play --skip-tags base -e "nadf_lesson=$1" -e "nadf_lesson_stage=$2" "${extra[@]}" ;;
+  phase)
+    need_root phase; [ $# -eq 1 ] || { echo "usage: nadf-lab phase <phase>" >&2; exit 2; }
+    play --skip-tags base -e "nadf_lesson=$(current lesson)" -e "nadf_lesson_stage=$(current stage)" -e "nadf_lesson_phase=$1" ;;
+  status)
+    [ -r "$state" ] && cat "$state" || echo "No lesson staged." ;;
+  verify)
+    need_root verify; play --tags verify -e "nadf_lesson=$(current lesson)" -e "nadf_lesson_stage=$(current stage)" \
+      -e "nadf_lesson_phase=$(current phase)" ;;
+  reset)
+    need_root reset; play --tags reset -e "nadf_lesson=$(current lesson)" -e "nadf_lesson_stage=$(current stage)" \
+      -e "nadf_lesson_phase=$(current phase)" && echo "Learner work archived in /var/lib/nadf/attempts." ;;
+  collect)
+    need_root collect; [ $# -eq 1 ] || { echo "usage: nadf-lab collect <folder>" >&2; exit 2; }
+    play --tags collect -e "nadf_lesson_collect_dir=$1" && echo "Copied to $1/localhost/" ;;
+  remove)
+    need_root remove; play --tags remove ;;
+  update)
+    need_root update
+    git -C "$REPO" fetch -q --depth 1 origin "$REF" && git -C "$REPO" checkout -q -B "$REF" FETCH_HEAD
+    install -m 0755 "$REPO/lab/contabo/nadf-lab" /usr/local/sbin/nadf-lab
+    git -C "$REPO" log -1 --format='Lessons and tools now at %h (%cd)' ;;
+  range)
+    need_root range; exec bash "$REPO/lab/contabo/dns-range-one-box.sh" "$@" ;;
+  *)
+    sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' ;;
+esac

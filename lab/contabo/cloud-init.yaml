@@ -1,0 +1,12 @@
+#cloud-config
+# NADF lab box on a fresh Ubuntu 24.04 Contabo Cloud VPS. Pass this file as
+# userData when you create or reinstall the server through the Contabo API or
+# the cntb CLI (lab/contabo/README.md). It clones the public NADF repository
+# and runs lab/contabo/bootstrap.sh; progress goes to /var/log/nadf-bootstrap.log.
+# Holds no passwords or keys: give your SSH key in the order or reinstall request.
+package_update: true
+packages:
+  - git
+runcmd:
+  - [bash, -c, "set -o pipefail; git clone -q --depth 1 https://github.com/cwarloe/network-analyst-development-framework.git /opt/nadf/repo && bash /opt/nadf/repo/lab/contabo/bootstrap.sh --learner analyst 2>&1 | tee /var/log/nadf-bootstrap.log"]
+final_message: "NADF bootstrap finished after $UPTIME seconds; see /var/log/nadf-bootstrap.log"

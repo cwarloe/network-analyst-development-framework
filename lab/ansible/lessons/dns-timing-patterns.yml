@@ -2,6 +2,7 @@
 # lessons/dns-timing-patterns.md (D3.2): two capture windows on one fixture.
 lesson: dns-timing-patterns
 environment: network-analyst-base
+sources: [lessons/dns-timing-patterns.md]
 worked_example:
   dataset: dns-timing-fixture
 guided_practice:

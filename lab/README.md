@@ -179,6 +179,10 @@ Rerun with another `nadf_lesson_stage` (or lesson) to move on: the learner's wor
 - **Windows analyst workstation.** [`windows/Install-NadfAnalyst.ps1`](windows/Install-NadfAnalyst.ps1) installs Wireshark, Python and OpenSSL with winget and checks readiness. It has not run on Windows. Npcap's free edition cannot be installed silently ("Silent install is available only for Npcap OEM", [Npcap Users' Guide](https://npcap.com/guide/npcap-users-guide.html)), so a Windows image needs Npcap installed once by hand, or an OEM licence. Windows lesson stages would use the same Python fixtures; a Windows counterpart of `nadf_lesson` is not written yet.
 - **Return to RapidCMI5.** Console launch, return to instruction and completion are range-side checks in [the import steps](rangeos/IMPORT-STEPS.md).
 
+## Without RangeOS or Moodle: one lab box
+
+[`contabo/`](contabo/README.md) sets up one Ubuntu server (for example a Contabo Cloud VPS) as the whole lab: the analyst workstation, a desktop reached through SSH, the `nadf-lab` command for lesson stages, and the DNS range as containers on the same box. [`build-offline-lessons.py`](build-offline-lessons.py) turns the same lessons the Moodle packages carry into HTML pages to follow in a browser, each part showing its `nadf-lab` command; the **Offline HTML lessons** workflow builds them on GitHub.
+
 ## Why not just download a public dataset
 
 [R004](../docs/research/R004-pcap-and-telemetry-sourcing.md) worked out which public corpora can lawfully be republished under this repository's license. The answer is: some of them, with citations. That research stands and those sources are still the right choice for lesson 07, where realistic attack traffic matters more than control.

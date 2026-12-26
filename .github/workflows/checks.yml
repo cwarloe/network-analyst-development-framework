@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 lab/check-links.py
       - name: PyYAML for the lesson spec checks
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml python3-markdown
       - name: replayable synthetic hunt case regression
         run: python3 -m unittest discover -s lab -p 'test_*.py' -v
       - name: RangeOS inventory offline fixtures

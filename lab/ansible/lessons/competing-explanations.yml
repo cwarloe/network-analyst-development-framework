@@ -3,6 +3,7 @@
 # two practice captures recorded on the machine from genuine loopback traffic.
 lesson: competing-explanations
 environment: network-analyst-base
+sources: [lessons/competing-explanations-lab.md]
 worked_example:
   dataset: outbound-07-capture
 guided_practice:

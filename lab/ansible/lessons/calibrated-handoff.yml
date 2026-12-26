@@ -2,6 +2,7 @@
 # lessons/calibrated-handoff-lab.md
 lesson: calibrated-handoff
 environment: network-analyst-base
+sources: [lessons/calibrated-handoff-lab.md]
 worked_example:
   dataset: story-only
 guided_practice:
