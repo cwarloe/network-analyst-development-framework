@@ -90,9 +90,17 @@ def dataset_summary(key):
     d=datasets.get(key,{})
     result={"key":key,"description":d.get("description","No description"),"pcaps":d.get("pcaps",[]),"generated":bool(d.get("generated_pcaps")),"services":[v.get("name","fixture") for v in d.get("services",[])],"phases":d.get("phases",[]),"so":d.get("security_onion_import",[])}
     return result
+# Match the offline learner builder: packaged AUs plus all manifest source lessons.
+source_specs={path:spec for spec in specs.values() for path in spec.get("sources", [])}
 for r in records:
+    mapped=source_specs.get(r["path"])
+    r["offline"]=bool(r["package"] or mapped)
+    r["contabo_spec"]=mapped["lesson"] if mapped else ""
+    r["shared_spec"]=bool(mapped and len(mapped.get("sources", []))>1)
+    if mapped and not r["spec"]:
+        r["spec"]=mapped["lesson"]
     if r["spec"]:
-        s=specs[r["spec"]]; r["stages"]=[dict(stage=k.replace("_"," ").title(),**dataset_summary(s[k]["dataset"])) for k in ("worked_example","guided_practice","independent_practice")]
+        s=specs[r["spec"]]; r["stages"]=[dict(stage=k.replace("_"," ").title(),stage_key=k,**dataset_summary(s[k]["dataset"])) for k in ("worked_example","guided_practice","independent_practice")]
         r["specpath"]=s["path"]
     else:r["stages"]=[]; r["specpath"]=""
     heads=re.findall(r"^#{2,4} (.+)$",source(r["path"]),re.M)
@@ -102,6 +110,7 @@ for r in records:
         r["rungs"].append({"label":label,"heading":matched})
     r["provisioning"]="Stage manifest · container tested" if r["spec"] else ("No VM required" if r["vm"]==OFF else "Reference setup; verify locally")
     r["range"]="Not applicable" if r["vm"]==OFF else "Specific lesson RangeOS validation pending"
+    r["contabo"]="No VM required" if r["vm"]==OFF else "Contabo VPS lesson run pending"
 # Episodes from Book 1 canonical architecture.
 book=source("BOOK-1.md"); epmap={
 1:(["00","01"],"narrative/00-prologue.md"),2:(["02","D1.2","T1.1"],"narrative/01-who-is-talking-to-whom.md"),3:(["E03"],"narrative/02-before-you-look.md"),
@@ -121,7 +130,7 @@ for pm in re.finditer(r"^### Part ([IV]+) — ([^\n]+)\n(.*?)(?=^### Part |^## G
     parts.append({"num":pm.group(1),"title":pm.group(2),"episodes":ids})
 assert len(ep)==14,(len(ep),parts)
 # All primary docs, companions and story chapters plus key instructor resources.
-resources=["BOOK-1.md","BOOK-2.md","COURSE.md","README.md","lab/instructor-kit.md","lab/README.md","lab/rangeos/IMPORT-STEPS.md","docs/capability-model.md","docs/evidence-model.md","lessons/mentor.md","lessons/field-names.md","lessons/wireshark-first-look.md","lessons/wireshark-fields-primer.md","lessons/security-onion-groupby-primer.md","lessons/run-records.md","lessons/self-check.md"]
+resources=["BOOK-1.md","BOOK-2.md","COURSE.md","README.md","lab/instructor-kit.md","lab/README.md","lab/rangeos/IMPORT-STEPS.md","lab/contabo/README.md","docs/delivery-paths.md","docs/capability-model.md","docs/evidence-model.md","lessons/mentor.md","lessons/field-names.md","lessons/wireshark-first-look.md","lessons/wireshark-fields-primer.md","lessons/security-onion-groupby-primer.md","lessons/run-records.md","lessons/self-check.md"]
 docs=set(resources)
 for r in records: docs.add(r["path"]); docs.update(r["companions"])
 docs.update(p.relative_to(root).as_posix() for p in (root/"narrative").glob("[0-9]*.md"))
