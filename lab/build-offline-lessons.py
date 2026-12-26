@@ -59,7 +59,14 @@ def courses(root, specs):
     out = [(dns.TITLE, list(dns.UNITS), dict(dns.CAPTURES)),
            (transport.TITLE, list(transport.UNITS), dict(transport.CAPTURES))]
     covered = {stem for _, units, _ in out for _, _, stem in units}
+    # The first lesson is written reasoning; include it without a lab-box spec.
     extra, captures = [], {}
+    for stem in ("00-baseline-alert", "01-what-the-analyst-is-for"):
+        if stem in covered:
+            continue
+        text = (root / "lessons" / (stem + ".md")).read_text(encoding="utf-8")
+        title = re.search(r"^# (.+)$", text, re.M).group(1).strip()
+        extra.append(("Foundations", title, stem))
     for stem in sorted(specs):
         if stem in covered:
             continue
@@ -70,7 +77,7 @@ def courses(root, specs):
             data = (root / "assets" / "pcaps" / name).read_bytes()
             captures[name] = hashlib.sha256(data).hexdigest()
     if extra:
-        out.append(("NADF analyst lab practice", extra, captures))
+        out.insert(0, ("NADF analyst lab practice", extra, captures))
     return out
 
 

@@ -27,6 +27,14 @@ class OfflineLessons(unittest.TestCase):
             page = (Path(tmp) / "out" / "lessons" / "calibrated-handoff-lab.html").read_text()
             self.assertIn("sudo nadf-lab stage calibrated-handoff guided_practice", page)
             self.assertIn("127.0.0.1:18086", page)
+            self.assertIn("00-baseline-alert", stems)
+            self.assertIn("01-what-the-analyst-is-for", stems)
+            self.assertIn("02-reading-a-conversation", stems)
+            foundation = (Path(tmp) / "out" / "lessons" / "02-reading-a-conversation.html").read_text()
+            self.assertIn("sudo nadf-lab stage reading-a-conversation independent_practice", foundation)
+            self.assertNotIn("awaiting_pickup", foundation)
+            reasoning = (Path(tmp) / "out" / "lessons" / "01-what-the-analyst-is-for.html").read_text()
+            self.assertNotIn("sudo nadf-lab stage", reasoning)
             # Every lesson spec's sources get a page.
             for spec_path in (HERE / "ansible" / "lessons").glob("*.yml"):
                 for source in yaml.safe_load(spec_path.read_text()).get("sources", []):

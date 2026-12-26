@@ -21,6 +21,7 @@ FIXTURES = (
     "http-timing-lab.py", "test_http_timing_lab.py",
     "handoff-lab.py", "test_handoff_lab.py", "check-handoff-native.py",
     "explanation-lab.py", "test_explanation_lab.py", "check-explanation-native.py",
+    "conversation-practice.py", "test_conversation_practice.py", "check-conversation-native.py",
 )
 REVIEWERS = (
     "dns-foundations", "dns-answer-variation", "dns-first-hunt", "dns-failure-lab",
@@ -28,6 +29,7 @@ REVIEWERS = (
     "tcp-http-live-conversation", "tls-live-visibility", "layered-service-investigation",
     "shared-gateway-investigation", "http-response-timing", "capture-scope-investigation",
     "calibrated-handoff-lab", "competing-explanations-lab",
+    "01-what-the-analyst-is-for", "02-reading-a-conversation",
 )
 CAPTURES = {**native.CAPTURES, **transport.CAPTURES}
 FILES = (
@@ -36,6 +38,7 @@ FILES = (
     *("lessons/" + unit[2] + ".md" for unit in native.UNITS + transport.UNITS),
     "lessons/http-response-timing.md", "lessons/capture-scope-investigation.md",
     "lessons/calibrated-handoff-lab.md", "lessons/competing-explanations-lab.md",
+    "lessons/00-baseline-alert.md", "lessons/01-what-the-analyst-is-for.md", "lessons/02-reading-a-conversation.md",
     *("lessons/" + item + "-reviewer.md" for item in REVIEWERS),
     *("lessons/" + item for item in native.HELP),
     *("assets/pcaps/" + item for item in CAPTURES),
@@ -79,7 +82,7 @@ def build(out, revision, root=ROOT):
             info.create_system = 3
             info.external_attr = 0o100644 << 16
             archive.writestr(info, data)
-    print(f"Wrote {len(files)} files (13 AUs + 4 supplemental lessons, 15 reviewer guides, 5 captures): {out}")
+    print(f"Wrote {len(files)} files (13 AUs + 7 supplemental activities, 17 reviewer guides, 5 captures): {out}")
 
 
 def main():

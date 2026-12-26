@@ -136,3 +136,33 @@ dns-range-missing-record-l2:
   security_onion_expect:
     alerts: [9900001, 9900002]
     log_strings: [inventroy.corp.test, nadf-lab-sample.txt]
+
+conversation-story:
+  description: Original reporting-service capture for the worked example.
+  pcaps: [assets/pcaps/02-conversation.pcap]
+
+conversation-case-a:
+  description: Guided inventory-service traffic, recorded fresh on the analyst machine.
+  generated_pcaps:
+    - file: conversation-a.pcap
+      files: [lab/conversation-practice.py]
+      serve: [conversation-practice.py, serve, --case, a, --port, "18089"]
+      ready: Conversation fixture ready
+      emit: [conversation-practice.py, emit, --case, a, --port, "18089"]
+      filter: host 127.0.0.1 and tcp port 18089
+  learner_checks:
+    - argv: [tshark, -n, -r, "@lesson@/conversation-a.pcap", -d, "tcp.port==18089,http", -Y, http.request, -T, fields, -e, tcp.stream]
+      lines: 2
+
+conversation-case-b:
+  description: Independent dispatch-service traffic, recorded fresh on the analyst machine.
+  generated_pcaps:
+    - file: conversation-b.pcap
+      files: [lab/conversation-practice.py]
+      serve: [conversation-practice.py, serve, --case, b, --port, "18089"]
+      ready: Conversation fixture ready
+      emit: [conversation-practice.py, emit, --case, b, --port, "18089"]
+      filter: host 127.0.0.1 and tcp port 18089
+  learner_checks:
+    - argv: [tshark, -n, -r, "@lesson@/conversation-b.pcap", -d, "tcp.port==18089,http", -Y, http.request, -T, fields, -e, tcp.stream]
+      lines: 3

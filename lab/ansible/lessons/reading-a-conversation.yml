@@ -1,0 +1,11 @@
+---
+lesson: reading-a-conversation
+environment: network-analyst-base
+sources: [lessons/02-reading-a-conversation.md]
+worked_example:
+  dataset: conversation-story
+guided_practice:
+  dataset: conversation-case-a
+independent_practice:
+  dataset: conversation-case-b
+tools: [wireshark, tshark]

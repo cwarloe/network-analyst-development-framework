@@ -40,8 +40,8 @@ def add(id,name,group,skill,tools,vm,data,check,package="",spec="",companions=()
 
 W="Wireshark,tshark"; SO="Security Onion"; WS="Analyst workstation"; BOTH="Analyst workstation + Security Onion"; OFF="No VM required"; LOCAL="Analyst workstation + local fixture"
 add("00","00-baseline-alert","Core curriculum","Frame a preliminary triage judgment","",OFF,"Written alert and connection record","Written exercise",note="Same-task-twice baseline; not a validated skill score.")
-add("01","01-what-the-analyst-is-for","Core curriculum","Separate fact, inference and recommendation","",OFF,"Miniature written case","Written exercise")
-add("02","02-reading-a-conversation","Core curriculum","Reconstruct a conversation across layers",W,WS,"02-conversation.pcap","Packet evidence checked")
+add("01","01-what-the-analyst-is-for","Core curriculum","Separate fact, inference and recommendation","",OFF,"Story evidence; distinct written guided and independent cases","Written exercise",companions=["01-what-the-analyst-is-for-reviewer"])
+add("02","02-reading-a-conversation","Core curriculum","Reconstruct a conversation across layers",W,WS,"02-conversation.pcap; conversation-a/b.pcap generated at staging","Packet evidence checked; native curl readiness",spec="reading-a-conversation",companions=["02-reading-a-conversation-reviewer"])
 add("03","03-names-and-expectations","Core curriculum","Explain names, caching and expectations",W,WS,"03-dns.pcap","Packet evidence checked")
 add("04","04-what-encryption-hides","Core curriculum","Bound what encrypted traffic can establish",W,WS,"04-tls.pcap","Packet evidence checked")
 add("05","05-vantage-point-and-evidence","Core curriculum","Reason about vantage point and evidence limits","",OFF,"Written architecture case","Written exercise")
@@ -94,7 +94,7 @@ def dataset_summary(key):
 source_specs={path:spec for spec in specs.values() for path in spec.get("sources", [])}
 for r in records:
     mapped=source_specs.get(r["path"])
-    r["offline"]=bool(r["package"] or mapped)
+    r["offline"]=bool(r["package"] or mapped or r["id"] in ("00","01"))
     r["contabo_spec"]=mapped["lesson"] if mapped else ""
     r["shared_spec"]=bool(mapped and len(mapped.get("sources", []))>1)
     if mapped and not r["spec"]:

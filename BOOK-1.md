@@ -52,7 +52,7 @@ Backstory is author knowledge unless it earns space by affecting an analytical d
 - **Problem/discomfort:** he reports that evidence shows “probing” when the word came from the ticket. Dana asks where the data says it.
 - **Technical/capability target:** analyst purpose; analytical question; observation, interpretation, judgment, and recommendation; OE-2, IR-1, OE-1, CT-1.
 - **Reuse:** the [prologue](narrative/00-prologue.md) and [lesson 01](lessons/01-what-the-analyst-is-for.md).
-- **Build:** preserve the ambiguous miniature case; add an annotation exercise and one-paragraph assessment with traceable claim transitions; retain the work as the first portfolio artifact.
+- **Build:** the canonical lesson now walks the ticket, then provides separate guided and independent written cases and reviewer feedback; retain first and revised work as the first portfolio artifact.
 - **Payoff/continuity:** Dana revises one of her own inferences aloud. “Show me where the evidence says that” becomes a callback.
 - **Deferred:** formal confidence, hypothesis comparison, and threat judgment.
 
@@ -62,7 +62,7 @@ Backstory is author knowledge unless it earns space by affecting an analytical d
 - **Problem/discomfort:** Leah asks whether an application reached its service. Ethan can name port 80 but cannot narrate the purposeful exchange. The existing capture is plaintext HTTP; encryption enters in Episode 6.
 - **Technical/capability target:** hosts, services, ports, sessions, layers as reasoning aids; OC-1, OC-2, OE-1.
 - **Reuse:** [lesson 02](lessons/02-reading-a-conversation.md).
-- **Build:** map a diagram to a capture, narrate an exchange, and predict an event before reveal; vary the second exchange's surface details.
+- **Build:** the canonical lesson walks both actual story streams using Wireshark, then stages separate generated inventory and dispatch recordings. Each requires a bounded transport/application/business handoff. Prediction before reveal continues in Episode 3. Native packet CI and learner-context trials are distinct.
 - **Payoff/continuity:** Ethan gives Leah an explanation she can recognize as system behavior. The application and hosts recur.
 - **Deferred:** windowing, performance behavior, and deep TCP state analysis.
 

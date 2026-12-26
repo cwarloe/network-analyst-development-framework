@@ -38,6 +38,8 @@ registration or administrator access are required for the Python fixtures.
 
 | AU | Stage before lesson | Reviewer guide in lessons/ |
 |---|---|---|
+| Episode 1 — Word in the Ticket | Written work product; no tool or capture needed | 01-what-the-analyst-is-for-reviewer.md |
+| Episode 2 — Reading a Conversation | H: story capture and two fresh, separately staged HTTP captures | 02-reading-a-conversation-reviewer.md |
 | D1.1 Resolution vs connection | A: DNS fixture, native dig, Wireshark | dns-foundations-reviewer.md |
 | D1.2 Pair the exchange | 03-dns.pcap, Wireshark | dns-foundations-reviewer.md |
 | D1.3 Names and aliases | 03-dns.pcap, Wireshark | dns-foundations-reviewer.md |
@@ -146,6 +148,18 @@ Follow the [instructor procedure](../lessons/calibrated-handoff-lab-reviewer.md)
 **G — Competing explanations (supplemental)**
 
 Follow the [reviewer procedure](../lessons/competing-explanations-lab-reviewer.md) to stage the story PCAP and generate (or download from native regression CI) two distinct practice captures. Share only case A for guided practice; reserve case B for independent work. Keep fixture source and key instructor-side. The new practice recordings contain benign local HTTP traffic, not enterprise or endpoint logs.
+
+**H — Reading a conversation (Book 1, Episode 2), TCP 18089**
+
+Use the full repository's `reading-a-conversation` stage manifest on either
+delivery path. The worked stage provides 02-conversation.pcap; the guided
+and independent stages record separate native loopback workloads. For a
+standalone instructor-kit test, run
+`python3 -m unittest discover -s lab -p test_conversation_practice.py -v`;
+on an authorized Linux capture host, run `python3 lab/check-conversation-native.py`.
+The latter checks packets in a temporary directory; the provisioner creates
+the actual learner copies. Keep the independent recording and guide out of
+the guided stage.
 
 ## Release and review
 
