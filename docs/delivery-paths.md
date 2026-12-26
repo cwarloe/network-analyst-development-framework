@@ -9,7 +9,7 @@ Every NADF lab lesson can reach a learner in two ways. Both start from the same 
 | Lab machines | Range VMs built from the Ansible roles, one scenario per lesson stage | One Ubuntu 24.04 server, for example a Contabo Cloud VPS, set up by `lab/contabo/bootstrap.sh` |
 | Setting up a lesson stage | The stage's playbook runs on the scenario's VM | `sudo nadf-lab stage <lesson> <stage>` on the box |
 | Multi-machine labs | Separate VMs on the range | Containers on one private bridge on the box |
-| Security Onion | A grid on the range, or a separate Import node | A separate Import node ([setup](../lab/security-onion-setup.md)) |
+| Security Onion | A grid on the range, or a separate Import node; the lesson package carries an import playbook for it | A separate Import node ([setup](../lab/security-onion-setup.md)); `sudo nadf-lab so-import` from the box |
 | Build on GitHub (Actions, Run workflow) | **D2.3 RapidCMI5 package**, **DNS native-tool RapidCMI5 course**, **Network application native-tool RapidCMI5 course**, **RangeOS import files** | **Offline HTML lessons** |
 | How-to | [RangeOS import steps](../lab/rangeos/IMPORT-STEPS.md), [analyst lab](../lab/README.md#build-the-reusable-analyst-lab) | [One lab box](../lab/contabo/README.md) |
 
@@ -25,7 +25,7 @@ Write the lesson once. To make it run on both paths:
 
 1. Keep the worked example, guided practice and independent case as `##` sections whose headings contain "Worked", "Guided" and "Independent" (or "transfer"); both builders split slides there, and the HTML page puts each stage's command on that slide.
 2. Link captures as `../assets/pcaps/<file>`; both builders package them.
-3. If the lesson needs a service, a staged capture or a capture recorded on the machine, add a dataset to `lab/ansible/datasets.yml` and a spec to `lab/ansible/lessons/<lesson>.yml` with `sources: [lessons/<file>.md]`. Keep expected results in the reviewer guide, not the dataset.
+3. If the lesson needs a service, a staged capture, a capture recorded on the machine or a Security Onion import (`security_onion_import`, `security_onion_rules`, `security_onion_expect`), add a dataset to `lab/ansible/datasets.yml` and a spec to `lab/ansible/lessons/<lesson>.yml` with `sources: [lessons/<file>.md]`. Keep expected results in the reviewer guide, not the dataset.
 4. Run `python3 -m unittest discover -s lab -p 'test_*.py'`: it builds every spec and every HTML page and checks their links.
 
 ## What changes on one box
@@ -44,5 +44,6 @@ Path 2 puts everything on one server, so some things differ from a range:
 | Lesson builds | cmi5 packages built and checked in CI (cmi5.xml at the root, captures pinned, no reviewer material) | HTML pages built and link-checked in CI |
 | Lab, locally | Roles tested in disposable Ubuntu 24.04 systemd containers, 49 checks, including reboots, resets and a saved base image | Bootstrap, desktop listener and `nadf-lab` tested in a stand-in container; DNS range on one box tested on a Docker host |
 | On the real platform | Not yet run on RangeOS or in Moodle | Not yet run on Contabo |
+| Security Onion import code | Tested against a stand-in node with real Zeek and Suricata | The same |
 | Documented, not checked | RangeOS API contract (v0.28.0 OpenAPI); Security Onion pcap import | Contabo cloud-init through its API and `cntb`; Contabo Windows Server plans; Security Onion pcap import |
 | Not yet written | A Windows counterpart of `nadf_lesson` | The same |

@@ -1,0 +1,27 @@
+---
+- name: Require a lesson stage or a dataset name
+  ansible.builtin.assert:
+    that: (nadf_so_dataset | length > 0) or (nadf_lesson | length > 0 and nadf_lesson_stage in ['worked_example', 'guided_practice', 'independent_practice'])
+    fail_msg: Set nadf_so_dataset, or nadf_lesson with nadf_lesson_stage.
+    quiet: true
+
+- name: Load the dataset catalog
+  ansible.builtin.include_vars:
+    file: "{{ nadf_so_source_dir }}/lab/ansible/datasets.yml"
+    name: nadf_so_catalog
+
+- name: Load the lesson spec
+  ansible.builtin.include_vars:
+    file: "{{ nadf_so_source_dir }}/lab/ansible/lessons/{{ nadf_lesson }}.yml"
+    name: nadf_so_spec
+  when: nadf_so_dataset | length == 0
+
+- name: Pick the dataset
+  ansible.builtin.set_fact:
+    nadf_so_name: "{{ nadf_so_dataset if nadf_so_dataset | length > 0 else nadf_so_spec[nadf_lesson_stage].dataset }}"
+
+- name: Read what to import
+  ansible.builtin.set_fact:
+    nadf_so_pcaps: "{{ nadf_so_catalog[nadf_so_name].security_onion_import | default([]) }}"
+    nadf_so_rules: "{{ nadf_so_catalog[nadf_so_name].security_onion_rules | default([]) }}"
+    nadf_so_expect: "{{ nadf_so_catalog[nadf_so_name].security_onion_expect | default({}) }}"

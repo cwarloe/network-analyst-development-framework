@@ -113,8 +113,22 @@ class BuildTests(unittest.TestCase):
                     body = json.loads((folder / f"ansible-playbook-{stage}.json").read_text())
                     self.assertEqual(body["roleDetails"][0]["roleVariables"]["nadf_lesson_stage"], stage)
                     self.assertEqual(body["parentPlaybooks"], ["REPLACE_WITH_ANALYST_WORKSTATION_PLAYBOOK_UUID"])
+                so_stages = [s for s in stages if used[spec[s]["dataset"]].get("security_onion_import")]
+                self.assertEqual((folder / "nadf_so_import.tar.gz").exists(), bool(so_stages))
+                for stage in so_stages:
+                    self.assertTrue((folder / f"ansible-playbook-security-onion-{stage}.json").exists())
                 lesson_schema = json.loads((folder / "role-variables-schema-lesson.json").read_text())
                 self.assertEqual(lesson_schema["properties"]["nadf_lesson_stage"]["enum"], stages)
+
+    @unittest.skipIf(yaml is None, "lesson specs need PyYAML")
+    def test_every_dataset_file_exists(self):
+        catalog = yaml.safe_load((HERE / "ansible" / "datasets.yml").read_text())
+        for name, data in catalog.items():
+            for rel in mod.lesson_files({name: data or {}}):
+                self.assertTrue((HERE.parent / rel).is_file(), f"{name}: {rel}")
+            for sid in (data or {}).get("security_onion_expect", {}).get("alerts", []):
+                rules = "".join((HERE.parent / r).read_text() for r in data.get("security_onion_rules", []))
+                self.assertIn(f"sid:{sid};", rules, f"{name}: no rule for SID {sid}")
 
     @unittest.skipIf(yaml is None, "lesson specs need PyYAML")
     def test_handoff_spec_matches_lesson_ports(self):

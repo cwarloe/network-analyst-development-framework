@@ -1,0 +1,22 @@
+---
+argument_specs:
+  main:
+    short_description: Stage a dataset's training rules, import its captures into Security Onion, and check the results
+    options:
+      nadf_lesson: {type: str, description: Lesson spec name (with nadf_lesson_stage).}
+      nadf_lesson_stage: {type: str, description: worked_example, guided_practice or independent_practice.}
+      nadf_so_dataset: {type: str, description: Dataset name in lab/ansible/datasets.yml, instead of a lesson stage.}
+      nadf_so_source_dir: {type: path, description: Controller folder holding the repository paths.}
+      nadf_so_staging_dir: {type: str, description: Root-only folder on the node for the captures.}
+      nadf_so_local_rules_dir: {type: str, description: Security Onion Local Rules folder.}
+      nadf_so_import_dir: {type: str, description: Where so-import-pcap keeps imports.}
+      nadf_so_reimport: {type: bool, description: Remove this capture's earlier import folder and import it again.}
+      nadf_so_require_expected: {type: bool, description: Fail when an expected alert or log entry is missing.}
+  rules:
+    short_description: Stage the training rules only
+  import:
+    short_description: Import the captures only
+  check:
+    short_description: Count expected alerts and log entries in each import folder (read-only)
+  remove:
+    short_description: Remove the training rules and the staging folder

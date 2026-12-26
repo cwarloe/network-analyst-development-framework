@@ -1,0 +1,28 @@
+---
+# Copies the dataset's training rules into Security Onion's Local Rules
+# folder. Security Onion documents that this source is read on a sync; a sync
+# runs after a SOC configuration change, on a schedule, or when you press
+# Detections > Options > Suricata > FULL UPDATE. Nothing documented forces it
+# from the command line, so press FULL UPDATE and wait for "Synchronized
+# Suricata rules successfully." before importing.
+- name: Resolve the dataset
+  ansible.builtin.include_tasks: load.yml
+  when: nadf_so_name is not defined
+
+- name: Install each rules file as nadf-<name>
+  ansible.builtin.copy:
+    src: "{{ nadf_so_source_dir }}/{{ item }}"
+    dest: "{{ nadf_so_local_rules_dir }}/nadf-{{ item | basename }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ nadf_so_rules }}"
+  register: nadf_so_rules_copy
+
+- name: Say what has to happen before the import
+  ansible.builtin.debug:
+    msg: >-
+      {{ 'Training rules staged in ' ~ nadf_so_local_rules_dir ~ '. In SOC: Detections, Options, Suricata, FULL UPDATE;
+      wait for "Synchronized Suricata rules successfully.", then import.' if nadf_so_rules_copy.changed
+      else 'Training rules already staged.' }}
+  when: nadf_so_rules | length > 0

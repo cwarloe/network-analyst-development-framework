@@ -1,0 +1,60 @@
+---
+# Looks inside each capture's /nsm/import/<MD5> folder, where Security Onion
+# documents that so-import-pcap keeps "the generated alerts and logs". The
+# layout inside that folder is not documented, so this searches all of it:
+# expected Suricata SIDs in alert records, expected strings in the logs.
+# It does not check that the records reached Elasticsearch; Hunt is the check
+# for that (lab/capture/SECURITY-ONION-IMPORT.md).
+- name: Resolve the dataset
+  ansible.builtin.include_tasks: load.yml
+  when: nadf_so_name is not defined
+
+- name: Take each capture's MD5 on the controller
+  ansible.builtin.stat:
+    path: "{{ nadf_so_source_dir }}/{{ item }}"
+    checksum_algorithm: md5
+  loop: "{{ nadf_so_pcaps }}"
+  register: nadf_so_src_md5
+  delegate_to: localhost
+  become: false
+
+- name: Count expected alerts and log entries per capture
+  ansible.builtin.shell: |
+    set -u
+    dir={{ (nadf_so_import_dir ~ '/' ~ item.stat.checksum) | quote }}
+    [ -d "$dir" ] || { echo "missing $dir"; exit 0; }
+    {% for sid in nadf_so_expect.alerts | default([]) %}
+    printf 'sid %s %s\n' {{ sid }} "$(grep -rhoE '"signature_id": ?{{ sid }}[,}]' "$dir" 2>/dev/null | wc -l)"
+    {% endfor %}
+    {% for text in nadf_so_expect.log_strings | default([]) %}
+    printf 'log %s %s\n' {{ text | quote }} "$(grep -rhF -- {{ text | quote }} "$dir" 2>/dev/null | wc -l)"
+    {% endfor %}
+  args:
+    executable: /bin/bash
+  loop: "{{ nadf_so_src_md5.results }}"
+  loop_control:
+    label: "{{ item.item | basename }}"
+  register: nadf_so_counts
+  changed_when: false
+
+- name: Report the counts
+  ansible.builtin.debug:
+    msg: "{{ item.item.item | basename }}: {{ item.stdout_lines }}"
+  loop: "{{ nadf_so_counts.results }}"
+  loop_control:
+    label: "{{ item.item.item | basename }}"
+
+- name: Require every expected alert and log entry
+  ansible.builtin.assert:
+    that:
+      - item.stdout_lines | select('match', '^missing ') | list | length == 0
+      - item.stdout_lines | select('match', '.* 0$') | list | length == 0
+    fail_msg: >-
+      {{ item.item.item | basename }} lacks expected results: {{ item.stdout_lines }}.
+      If only the alerts are missing, the rules were probably not active at import:
+      press FULL UPDATE, wait for the sync, then run again with -e nadf_so_reimport=true.
+    success_msg: "{{ item.item.item | basename }}: every expected alert and log entry is there."
+  loop: "{{ nadf_so_counts.results }}"
+  loop_control:
+    label: "{{ item.item.item | basename }}"
+  when: nadf_so_require_expected | bool and (nadf_so_expect | length > 0)

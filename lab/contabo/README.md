@@ -87,7 +87,7 @@ On a separate range each machine is its own VM. Here (**verified here** on a Doc
 
 ## Security Onion
 
-Security Onion is installed from its own ISO as a whole server, so it does not share this box. Lessons that use Hunt need a separate Import node, set up as in [the Security Onion setup guide](../security-onion-setup.md) (also on Contabo), with captures imported as in [the import steps](../capture/SECURITY-ONION-IMPORT.md).
+Security Onion is installed from its own ISO as a whole server, so it does not share this box. Lessons that use Hunt need a separate Import node, set up as in [the Security Onion setup guide](../security-onion-setup.md) (also on Contabo), with captures imported as in [the import steps](../capture/SECURITY-ONION-IMPORT.md). From the box, `sudo nadf-lab so-import <user>@<security onion address> <lesson> <stage>` (or `--dataset <name>`) stages the lesson's rules and imports its captures over SSH; it passed against a stand-in node only.
 
 ## A Windows box instead (proposed)
 

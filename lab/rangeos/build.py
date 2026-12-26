@@ -388,14 +388,15 @@ def lesson_files(datasets):
     files = []
     for data in datasets.values():
         files += data.get("pcaps", []) + data.get("learner_files", [])
+        files += data.get("security_onion_import", []) + data.get("security_onion_rules", [])
         for svc in data.get("services", []) + data.get("generated_pcaps", []):
             files += svc["files"]
     return sorted(set(files))
 
 
-def lesson_role_archive(name):
+def lesson_role_archive(name, role="nadf_lesson"):
+    """A role with the lesson's spec, the catalog and the files it names under files/."""
     _, used = load_lesson(name)
-    role = "nadf_lesson"
     extra = [("lab/ansible/lessons/" + name + ".yml", (LESSONS / (name + ".yml")).read_bytes()),
              ("lab/ansible/datasets.yml", (ROOT / "lab" / "ansible" / "datasets.yml").read_bytes())]
     extra += [(rel, (ROOT / rel).read_bytes()) for rel in lesson_files(used)]
@@ -443,6 +444,18 @@ def build_lesson(out, name):
                          "roleVariables": {"nadf_analyst_user": "REPLACE_WITH_LEARNER_ACCOUNT",
                                            "nadf_analyst_gui": True}}],
     }, indent=2) + "\n")
+    so_stages = [s for s in stages if used[spec[s]["dataset"]].get("security_onion_import")]
+    if so_stages:
+        (folder / "nadf_so_import.tar.gz").write_bytes(lesson_role_archive(name, "nadf_so_import"))
+    for stage in so_stages:
+        (folder / ("ansible-playbook-security-onion-" + stage + ".json")).write_text(json.dumps({
+            "name": f"NADF {name} {stage.replace('_', ' ')} Security Onion import",
+            "parentPlaybooks": [],
+            "vmSpecification": "REPLACE_WITH_SECURITY_ONION_VM_SPECIFICATION_UUID",
+            "requiresElevatedPrivileges": True,
+            "roleDetails": [{"ansibleRole": "REPLACE_WITH_NADF_SO_IMPORT_ROLE_UUID",
+                             "roleVariables": {"nadf_lesson": name, "nadf_lesson_stage": stage}}],
+        }, indent=2) + "\n")
     for stage in stages:
         (folder / ("ansible-playbook-" + stage + ".json")).write_text(json.dumps({
             "name": f"NADF {name} {stage.replace('_', ' ')}",

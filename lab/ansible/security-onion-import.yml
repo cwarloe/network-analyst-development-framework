@@ -1,58 +1,52 @@
 ---
-# PROPOSED, not yet run against a Security Onion grid. Imports the captures a
-# lesson stage lists under security_onion_import (lab/ansible/datasets.yml) into
-# a Security Onion Import, Eval or Standalone node with so-import-pcap, one file
-# per run so each gets its own result link. Security Onion documents that
-# command, that it keeps original timestamps and that it refuses a file it has
-# already imported (by MD5); none of that has been checked from this playbook.
-#   ansible-playbook -i <approved inventory with a security_onion group> \
-#     lab/ansible/security-onion-import.yml -e nadf_lesson=when-its-suspicious \
-#     -e nadf_lesson_stage=independent_practice
-# Give learners the printed result link (it carries the import.id scope).
-- name: Import a lesson stage's captures into Security Onion
+# Import a lesson's captures, with its training rules, into a Security Onion
+# Import, Eval or Standalone node and check the results (role nadf_so_import).
+# Steps and their sources: lab/capture/SECURITY-ONION-IMPORT.md.
+#   ansible-playbook -i <inventory with a security_onion group> lab/ansible/security-onion-import.yml \
+#     -e nadf_so_dataset=dns-range-missing-record-l2
+#   (or -e nadf_lesson=<lesson> -e nadf_lesson_stage=<stage>)
+# Rules only:   --tags rules   (then press FULL UPDATE in SOC and wait for the sync)
+# Import only:  --tags import  (add -e nadf_so_reimport=true to import a capture again)
+# Check only:   --tags check   (read-only)
+# Cleanup:      --tags remove
+- name: Security Onion import
   hosts: security_onion
   become: true
   gather_facts: false
   vars:
-    nadf_lesson_source_dir: "{{ playbook_dir }}/../.."
-    nadf_so_staging_dir: /root/nadf-import
+    nadf_so_source_dir: "{{ playbook_dir }}/../.."
   tasks:
-    - name: Resolve the lesson stage
+    - name: Rules, import and check
       ansible.builtin.include_role:
-        name: nadf_lesson
-        tasks_from: load
-
-    - name: Stop if the stage has nothing for Security Onion
-      ansible.builtin.meta: end_host
-      when: not (nadf_lesson_ds.security_onion_import | default([]))
-
-    - name: Create a root-only staging folder
-      ansible.builtin.file:
-        path: "{{ nadf_so_staging_dir }}"
-        state: directory
-        owner: root
-        group: root
-        mode: "0700"
-
-    - name: Copy the captures
-      ansible.builtin.copy:
-        src: "{{ nadf_lesson_source_dir }}/{{ item }}"
-        dest: "{{ nadf_so_staging_dir }}/{{ item | basename }}"
-        owner: root
-        group: root
-        mode: "0600"
-      loop: "{{ nadf_lesson_ds.security_onion_import }}"
-
-    - name: Import each capture on its own
-      ansible.builtin.command:
-        argv: [so-import-pcap, "{{ nadf_so_staging_dir }}/{{ item | basename }}"]
-      loop: "{{ nadf_lesson_ds.security_onion_import }}"
-      register: nadf_so_import
-      changed_when: true
-
-    - name: Show each result link
-      ansible.builtin.debug:
-        msg: "{{ item.item | basename }}: {{ item.stdout_lines | select('search', 'https?://') | list or item.stdout_lines[-3:] }}"
-      loop: "{{ nadf_so_import.results }}"
-      loop_control:
-        label: "{{ item.item | basename }}"
+        name: nadf_so_import
+        apply:
+          tags: [all-steps]
+      tags: [all-steps]
+    - name: Stage the training rules only
+      ansible.builtin.include_role:
+        name: nadf_so_import
+        tasks_from: rules
+        apply:
+          tags: [rules]
+      tags: [never, rules]
+    - name: Import only
+      ansible.builtin.include_role:
+        name: nadf_so_import
+        tasks_from: import
+        apply:
+          tags: [import]
+      tags: [never, import]
+    - name: Check only
+      ansible.builtin.include_role:
+        name: nadf_so_import
+        tasks_from: check
+        apply:
+          tags: [check]
+      tags: [never, check]
+    - name: Remove the training rules
+      ansible.builtin.include_role:
+        name: nadf_so_import
+        tasks_from: remove
+        apply:
+          tags: [remove]
+      tags: [never, remove]

@@ -1,0 +1,23 @@
+---
+# Read-only. Confirms this looks like a node that can import (documented
+# command name) and has the Local Rules folder (documented path).
+- name: Find so-import-pcap
+  ansible.builtin.command: bash -c 'command -v so-import-pcap'
+  register: nadf_so_cmd
+  changed_when: false
+  failed_when: nadf_so_cmd.rc != 0
+
+- name: Check the Local Rules folder
+  ansible.builtin.stat:
+    path: "{{ nadf_so_local_rules_dir }}"
+  register: nadf_so_rules_dir_stat
+  when: nadf_so_rules | length > 0
+
+- name: Stop if the Local Rules folder is missing
+  ansible.builtin.assert:
+    that: nadf_so_rules_dir_stat.stat.isdir | default(false)
+    fail_msg: >-
+      {{ nadf_so_local_rules_dir }} is missing. Run this on the manager (or an
+      Eval or Standalone node), or add the rules on the Detections page instead.
+    quiet: true
+  when: nadf_so_rules | length > 0

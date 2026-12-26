@@ -1,0 +1,22 @@
+---
+# Full run: preflight, rules, import, check. Each part is also its own entry
+# point (tasks_from: rules, import, check, remove).
+- name: Resolve the dataset
+  ansible.builtin.include_tasks: load.yml
+
+- name: Nothing to do for this dataset
+  ansible.builtin.debug:
+    msg: "Dataset {{ nadf_so_name }} lists no captures for Security Onion."
+  when: not nadf_so_pcaps
+
+- name: Rules, import and check
+  when: nadf_so_pcaps | length > 0
+  block:
+    - name: Preflight
+      ansible.builtin.include_tasks: preflight.yml
+    - name: Stage the training rules
+      ansible.builtin.include_tasks: rules.yml
+    - name: Import the captures
+      ansible.builtin.include_tasks: import.yml
+    - name: Check the results
+      ansible.builtin.include_tasks: check.yml

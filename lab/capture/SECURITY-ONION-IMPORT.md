@@ -221,6 +221,29 @@ sudo rm -r /nsm/import/dfb4af0fbd2e36e9b49fd74022471788
 When the lesson is over, turn the two rules off with the **Status** slider, or
 remove the local rules file if you used option B.
 
+## The same steps as code
+
+[`lab/ansible/security-onion-import.yml`](../ansible/security-onion-import.yml) (role [`nadf_so_import`](../ansible/roles/nadf_so_import)) runs steps 2, 4, 5 and 7 over SSH for any dataset that lists `security_onion_import` in [`lab/ansible/datasets.yml`](../ansible/datasets.yml). This walk-through is the dataset `dns-range-missing-record-l2`:
+
+```
+ansible-playbook -i <inventory with a security_onion group> lab/ansible/security-onion-import.yml \
+  -e nadf_so_dataset=dns-range-missing-record-l2
+```
+
+| Part | What it does | Status |
+|---|---|---|
+| Preflight | Finds `so-import-pcap` and the Local Rules folder; stops with a plain message if either is missing | Documented names and path |
+| `--tags rules` | Copies the dataset's rules into `/nsm/rules/custom-local-repos/local-Suricata/` as `nadf-<file>`, then tells you to press **Detections → Options → Suricata → FULL UPDATE** and wait for "Synchronized Suricata rules successfully." | Documented folder and button; no documented command forces the sync, so this stays a click |
+| `--tags import` | Copies each capture to a root-only folder and runs `so-import-pcap` once per file, printing each result link; skips a capture already imported unless `-e nadf_so_reimport=true`, which first removes its `/nsm/import/<MD5>` folder | Documented command, one-per-file links and re-import method |
+| `--tags check` | Counts the expected Suricata SIDs and log strings (`security_onion_expect`) anywhere in that capture's `/nsm/import/<MD5>` folder, and fails with the likely cause if any is missing | Documented folder; its inside layout is not documented, so the check searches all of it (inferred). It does not check Elasticsearch: Hunt in step 5 does |
+| `--tags remove` | Removes the training rules and the staging folder; press FULL UPDATE again afterwards | Documented folder |
+
+A full run does all four in order. Run it once with `--tags rules`, press FULL UPDATE, then run it without tags; if the alerts are still missing, the check says to run `--tags import -e nadf_so_reimport=true`.
+
+**Verified here** (December 26, 2026) against a stand-in node, not Security Onion: an Ubuntu 24.04 container with Zeek 7.0.4, Suricata 7 and a stand-in `so-import-pcap` that keeps each import in `/nsm/import/<MD5>` and reads the Local Rules folder only after a stand-in FULL UPDATE ([`lab/ansible/test-so-import-in-container.sh`](../ansible/test-so-import-in-container.sh)). Before the sync the check failed with 0 training alerts and named the fix; after it and a re-import, it found 1 download alert, 6 misspelled-lookup alerts and the matching Zeek entries, the same counts as step 5; a second run imported nothing; D3.3's capture imported and checked; remove left the rules folder empty.
+
+On the lab box, `sudo nadf-lab so-import <user>@<security onion address> --dataset dns-range-missing-record-l2` runs the same playbook (add `rules`, `import`, `check` or `remove`, and `--reimport`). The box's root needs SSH access to that account on the Security Onion node, which needs `sudo`; neither has been tried. On RangeOS, `lab/rangeos/build.py --lesson when-its-suspicious` packages the role and a playbook body for the Security Onion VM; not run there either.
+
 ## The three lesson variants on a grid
 
 - **Logs only:** import the pcap as above, then give students SOC access and

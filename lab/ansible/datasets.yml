@@ -22,6 +22,10 @@
 #                    the expected number of output lines;
 #                    @lesson@ stands for the learner's lesson folder
 #   security_onion_import  captures for lab/ansible/security-onion-import.yml
+#   security_onion_rules   training rules staged in Security Onion's Local Rules
+#                    folder before the import
+#   security_onion_expect  what the import check looks for: alerts (Suricata
+#                    SIDs) and log_strings (text in the generated logs)
 # Expected results live in the reviewer guides, not here.
 
 story-only:
@@ -95,6 +99,8 @@ outbound-07-hunt:
   description: The same capture for Security Onion work (D3.3), staged for Wireshark pivots and imported to the grid.
   pcaps: [assets/pcaps/07-suspicious.pcap]
   security_onion_import: [assets/pcaps/07-suspicious.pcap]
+  security_onion_expect:
+    log_strings: [cdn-metrics.example, updates.harrowmere-group.example]
 
 explanation-case-a:
   description: Competing explanations guided case A, recorded on the machine from the explanation fixture.
@@ -121,3 +127,12 @@ explanation-case-b:
   learner_checks:
     - argv: [tshark, -n, -r, "@lesson@/comparison-b.pcap", -d, "tcp.port==18088,http", -Y, http.request, -T, fields, -e, tcp.stream]
       lines: 7
+
+dns-range-missing-record-l2:
+  description: Graded DNS range capture, missing-record case at noise level 2, with the two training rules (lab/capture/SECURITY-ONION-IMPORT.md).
+  pcaps: [assets/pcaps/dns-range/dns-range-l2-w5.pcap]
+  security_onion_import: [assets/pcaps/dns-range/dns-range-l2-w5.pcap]
+  security_onion_rules: [lab/capture/nadf-lab.rules]
+  security_onion_expect:
+    alerts: [9900001, 9900002]
+    log_strings: [inventroy.corp.test, nadf-lab-sample.txt]

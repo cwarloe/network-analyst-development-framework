@@ -1,0 +1,67 @@
+---
+# so-import-pcap, one capture per run so each gets its own result link
+# (Security Onion docs). A capture already imported is skipped unless
+# nadf_so_reimport is true, which first removes its /nsm/import/<MD5> folder
+# (the documented way to import the same file again).
+- name: Resolve the dataset
+  ansible.builtin.include_tasks: load.yml
+  when: nadf_so_name is not defined
+
+- name: Create a root-only staging folder
+  ansible.builtin.file:
+    path: "{{ nadf_so_staging_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Copy the captures
+  ansible.builtin.copy:
+    src: "{{ nadf_so_source_dir }}/{{ item }}"
+    dest: "{{ nadf_so_staging_dir }}/{{ item | basename }}"
+    owner: root
+    group: root
+    mode: "0600"
+  loop: "{{ nadf_so_pcaps }}"
+
+- name: Take each capture's MD5
+  ansible.builtin.stat:
+    path: "{{ nadf_so_staging_dir }}/{{ item | basename }}"
+    checksum_algorithm: md5
+  loop: "{{ nadf_so_pcaps }}"
+  register: nadf_so_md5
+
+- name: Remove earlier imports when asked to import again
+  ansible.builtin.file:
+    path: "{{ nadf_so_import_dir }}/{{ item.stat.checksum }}"
+    state: absent
+  loop: "{{ nadf_so_md5.results }}"
+  loop_control:
+    label: "{{ item.item | basename }}"
+  when: nadf_so_reimport | bool
+
+- name: Look for earlier imports
+  ansible.builtin.stat:
+    path: "{{ nadf_so_import_dir }}/{{ item.stat.checksum }}"
+  loop: "{{ nadf_so_md5.results }}"
+  loop_control:
+    label: "{{ item.item | basename }}"
+  register: nadf_so_prior
+
+- name: Import each capture not imported yet
+  ansible.builtin.command:
+    argv: [so-import-pcap, "{{ nadf_so_staging_dir }}/{{ item.item.item | basename }}"]
+  loop: "{{ nadf_so_prior.results }}"
+  loop_control:
+    label: "{{ item.item.item | basename }}"
+  when: not item.stat.exists
+  register: nadf_so_run
+  changed_when: true
+
+- name: Show each result link
+  ansible.builtin.debug:
+    msg: >-
+      {{ item.item.item.item | basename }}: {{ (item.stdout_lines | select('search', 'https?://') | list) or item.stdout_lines[-3:] }}
+  loop: "{{ nadf_so_run.results | selectattr('stdout_lines', 'defined') | list }}"
+  loop_control:
+    label: "{{ item.item.item.item | basename }}"

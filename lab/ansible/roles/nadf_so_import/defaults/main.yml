@@ -1,0 +1,24 @@
+---
+# Import a lesson's captures, with its training rules, into a Security Onion
+# Import, Eval or Standalone node (not a Heavy node), then check that the
+# expected alerts and log entries came out.
+# Pick what to import: a lesson stage (nadf_lesson + nadf_lesson_stage) or one
+# dataset from lab/ansible/datasets.yml by name (nadf_so_dataset).
+nadf_lesson: ""
+nadf_lesson_stage: ""
+nadf_so_dataset: ""
+# Controller folder holding the repository paths the dataset names; a packaged
+# role archive carries them under files/.
+nadf_so_source_dir: "{{ role_path }}/files"
+nadf_so_staging_dir: /root/nadf-import
+# Security Onion's Local Rules ruleset source reads this folder (Security Onion docs).
+nadf_so_local_rules_dir: /nsm/rules/custom-local-repos/local-Suricata
+# so-import-pcap keeps each import in /nsm/import/<MD5 of the pcap> and refuses
+# a file it has imported before (Security Onion docs).
+nadf_so_import_dir: /nsm/import
+# true removes this capture's earlier import folder first, so the capture is
+# imported again (for example after the rules were added). Deletes that
+# import's stored results.
+nadf_so_reimport: false
+# false reports missing expected alerts or log entries without failing.
+nadf_so_require_expected: true

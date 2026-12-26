@@ -1,0 +1,17 @@
+---
+# Takes the training rules back out of the Local Rules folder and removes the
+# staging folder. Imported data stays; press FULL UPDATE afterwards so the
+# rules leave Suricata too.
+- name: Resolve the dataset
+  ansible.builtin.include_tasks: load.yml
+
+- name: Remove the training rules
+  ansible.builtin.file:
+    path: "{{ nadf_so_local_rules_dir }}/nadf-{{ item | basename }}"
+    state: absent
+  loop: "{{ nadf_so_rules }}"
+
+- name: Remove the staging folder
+  ansible.builtin.file:
+    path: "{{ nadf_so_staging_dir }}"
+    state: absent
