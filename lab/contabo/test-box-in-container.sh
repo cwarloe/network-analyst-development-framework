@@ -60,4 +60,13 @@ out=$(docker exec "$box" nadf-lab stage competing-explanations guided_practice);
 out=$(docker exec "$box" sudo -u analyst sh -c 'tshark -n -r ~/lesson/comparison-a.pcap -d tcp.port==18088,http -Y http.request | wc -l'); expect '^7$' "$out" "learner reads the recorded capture"
 out=$(docker exec "$box" nadf-lab status); expect '"stage": "guided_practice"' "$out" "status"
 out=$(docker exec "$box" sudo -u analyst nadf-lab stage dns-failure-lab worked_example 2>&1 || true); expect 'Run with sudo' "$out" "learner cannot stage without sudo"
+echo "== nadf-lab selftest, as you would run it on the box"
+python3 "$repo/lab/build-offline-lessons.py" --out "$work/pages" >/dev/null
+docker cp "$work/pages" "$box:/root/lessons-html"
+docker exec "$box" nadf-lab remove >/dev/null
+out=$(docker exec "$box" nadf-lab selftest --pages /root/lessons-html ${NADF_SELFTEST_RANGE:+--range} 2>&1 || true)
+echo "$out" | sed -n '/^NADF lab box self-test/,$p'
+fails=$(grep -E '^FAIL' <<<"$out" | grep -v 'firewall' || true)
+[ -z "$fails" ] && echo "ok: selftest passes (a container cannot enable the firewall, so that line may fail here)" || { echo "FAILED: selftest"; exit 1; }
+expect 'Report saved to /root/nadf-selftest-' "$out" "report written"
 echo "== all lab box checks passed"

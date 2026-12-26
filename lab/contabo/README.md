@@ -87,7 +87,44 @@ On a separate range each machine is its own VM. Here (**verified here** on a Doc
 
 ## Security Onion
 
-Security Onion is installed from its own ISO as a whole server, so it does not share this box. Lessons that use Hunt need a separate Import node, set up as in [the Security Onion setup guide](../security-onion-setup.md) (also on Contabo), with captures imported as in [the import steps](../capture/SECURITY-ONION-IMPORT.md). From the box, `sudo nadf-lab so-import <user>@<security onion address> <lesson> <stage>` (or `--dataset <name>`) stages the lesson's rules and imports its captures over SSH; it passed against a stand-in node only.
+Security Onion is installed from its own ISO as a whole server, so it does not share this box. Lessons that use Hunt need a separate Import node, set up as in [the Security Onion setup guide](../security-onion-setup.md) (also on Contabo). Nothing below opens anything to the internet by itself; each opening is a step you choose.
+
+**Getting captures into it.** Two ways, from the same captures:
+
+| Way | How | Status |
+|---|---|---|
+| Upload in SOC | Grid, the Import node, **Upload PCAP/EVTX**, one file at a time, from the `pcaps` folder of the HTML lessons | Recorded on Security Onion 3.4.0, December 3, 2026, with a different sample |
+| From the box over SSH | `sudo nadf-lab so-import <user>@<security onion address> <lesson> <stage>` (or `--dataset <name>`): stages the lesson's training rules, imports with `so-import-pcap`, checks the result ([details](../capture/SECURITY-ONION-IMPORT.md#the-same-steps-as-code)) | Passed against a stand-in node only. Needs SSH from the box to an account with `sudo` on the node; whether Security Onion's firewall allows SSH from the box is not in its firewall docs, so check it with the self-test's `--so` option |
+
+**Letting the learner use SOC.** Security Onion's firewall lets only its `analyst` host group reach SOC on ports 80 and 443, and its docs add a browser's address with `sudo so-firewall includehost analyst <IP ADDRESS>` on the node, or under Administration, Configuration, firewall, hostgroups (**Security Onion docs**). The choices:
+
+1. **The learner's own browser (recommended for one learner).** Add the learner's own public address to `analyst`. Only that address can reach SOC; nothing else changes. This is how the December 3 setup was done, through Setup's "Allowed IP or Subnet".
+2. **A browser on the lab box.** Add the lab box's address to `analyst` and install a browser on the box (for example `sudo snap install firefox`), so SOC is reached from the box's desktop. Keeps SOC closed to home addresses; the browser install has not been tried here (**inferred**).
+3. **Not recommended: an SSH port forward through the box to SOC.** SOC may send the browser to the address it was set up with, which a forward would break (**inferred**, untried).
+
+## 6. Check the whole box and send back the report
+
+One command checks what the learner needs, as the learner, and writes a short plain-text report:
+
+```bash
+sudo nadf-lab selftest
+sudo nadf-lab selftest --range --pages /root/lessons-html --so <user>@<security onion address>
+```
+
+| Part | What it checks |
+|---|---|
+| box | Ubuntu and NADF versions, the desktop listening on loopback only, no other listener besides SSH, the firewall |
+| tools | Wireshark, tshark, dumpcap, tcpdump, dig, nslookup, curl, OpenSSL and Python run for the learner, and a real loopback capture without root |
+| lesson | The calibrated handoff through worked, guided (before and after) and independent stages with the learner's own `curl` and capture, the work kept across a phase change and archived before a stage change and a reset, readiness, then an Episode 11 capture recorded on the box; the lesson is removed afterwards |
+| pages | With `--pages`: every `nadf-lab` command in the HTML lessons (copy the extracted `lessons-html` folder to the box, for example with `scp -r`) names a lesson and stage this box has |
+| range | With `--range`: the DNS range up, the learner's `dig` and a capture of both lookup legs on `nadfrange0`, the auth-down case, no published ports, then the range stopped again if the check started it. Installs Docker if it is missing |
+| so | With `--so`: SSH and HTTPS reachable from the box and `so-import-pcap` present; read-only |
+
+The lesson check needs an idle box (no lesson staged, empty `~/work`); `--force` runs it anyway and archives that work first. Its own archives go to `/var/lib/nadf/selftest-attempts`. The report is saved under `/root` and printed; it holds no passwords or keys, and public addresses show as `x.x.x.x` unless you add `--show-ips`. **Verified here** in the stand-in container (box, tools, lesson and pages: all passed) and on a Docker host (range: all passed), December 26, 2026.
+
+## Results on Contabo
+
+Not yet run on Contabo. Paste the self-test report back and its results go here.
 
 ## A Windows box instead (proposed)
 

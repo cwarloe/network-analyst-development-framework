@@ -10,6 +10,8 @@
 #   nadf-lab range up|case <name>|verify|fetch|down   the DNS range, on this box
 #   nadf-lab so-import <user@so-node> <lesson> <stage> | --dataset <name>
 #            [rules|import|check|remove] [--reimport]  Security Onion import over SSH
+#   nadf-lab selftest [--range] [--pages DIR] [--so USER@HOST] [--show-ips] [--force]
+#            checks the whole box and writes a report to paste back
 # Stages: worked_example, guided_practice, independent_practice.
 set -euo pipefail
 conf=/etc/nadf/lab.conf
@@ -21,7 +23,7 @@ log=/var/log/nadf-lab.log
 need_root() { [ "$(id -u)" = 0 ] || { echo "Run with sudo: sudo nadf-lab $*" >&2; exit 1; }; }
 play() {
   ANSIBLE_ROLES_PATH="$REPO/lab/ansible/roles" ANSIBLE_NOCOLOR=1 ansible-playbook -i localhost, -c local \
-    "$REPO/lab/ansible/analyst-lab.yml" -e "nadf_analyst_user=$LEARNER" "$@" > "$log" 2>&1 \
+    "$REPO/lab/ansible/analyst-lab.yml" -e "nadf_analyst_user=$LEARNER" ${NADF_LAB_EXTRA:-} "$@" > "$log" 2>&1 \
     || { tail -25 "$log"; echo "nadf-lab: failed; full log in $log" >&2; exit 1; }
   grep -o '"msg": "Ready: .*' "$log" | tail -1 | sed 's/^"msg": "//; s/"$//' || true
 }
@@ -67,6 +69,8 @@ PY
     git -C "$REPO" log -1 --format='Lessons and tools now at %h (%cd)' ;;
   range)
     need_root range; exec bash "$REPO/lab/contabo/dns-range-one-box.sh" "$@" ;;
+  selftest)
+    need_root selftest; exec python3 "$REPO/lab/contabo/selftest.py" "$@" ;;
   so-import)
     need_root so-import
     [ $# -ge 2 ] || { echo "usage: nadf-lab so-import <user@so-node> <lesson> <stage> | --dataset <name> [rules|import|check|remove] [--reimport]" >&2; exit 2; }
@@ -88,5 +92,5 @@ PY
     rm -f "$inv"
     grep -E '"msg"|^so ' "$log" | sed 's/^ *"msg": //' ;;
   *)
-    sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//' ;;
+    sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//' ;;
 esac
