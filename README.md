@@ -22,6 +22,8 @@ For independent troubleshooting, [Where did the request fail? (D3.1)](lessons/dn
 
 [D3.3 — DNS investigation: is the pattern enough?](lessons/dns-independent-investigation.md) is the DNS capstone, using actual Security Onion Hunt and Wireshark on an existing approved lab capture. The local native-tool preflight is required before assigning it.
 
+**Two delivery paths:** every lab lesson runs either on RangeOS with Moodle (cmi5) or, with neither, as HTML lesson pages plus one lab server such as a Contabo VPS. Both build from the same lessons; see [Two ways to deliver a lesson](docs/delivery-paths.md).
+
 **Moodle delivery:** the [portable DNS course build](.github/workflows/rapidcmi5-dns-course.yml) generates one cmi5 ZIP with all nine DNS AUs from the canonical lessons, without a RangeOS dependency. See [building and testing the package](lab/README.md#build-the-portable-dns-cmi5-course). The learner's real tools, lab services and submitted work remain separate from the cmi5 player.
 
 Continue with the [live TCP/HTTP conversation lab](lessons/tcp-http-live-conversation.md) to capture actual successful and unsuccessful application requests and distinguish the transport from the application layer.

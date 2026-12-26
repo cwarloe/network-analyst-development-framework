@@ -10,7 +10,7 @@ Design references: [architecture](docs/architecture.md), [capability model](docs
 
 ## VM-first delivery and outcome alignment
 
-This is a proposed delivery design for the existing course and its DNS cmi5 pilot, not a replacement course, tested task standard or new proficiency scale. Start with the operational outcome and work product, then work backwards to the moments when support is needed. The [capability model](docs/capability-model.md) and [evidence model](docs/evidence-model.md) remain the design references.
+This is a proposed delivery design for the existing course and its DNS cmi5 pilot, not a replacement course, tested task standard or new proficiency scale. Start with the operational outcome and work product, then work backwards to the moments when support is needed. The [capability model](docs/capability-model.md) and [evidence model](docs/evidence-model.md) remain the design references. Lessons reach learners through RangeOS with Moodle or through HTML pages and one lab box, built from the same lesson files; see [Two ways to deliver a lesson](docs/delivery-paths.md).
 
 **Terminal outcome:** Given an unfamiliar bounded operational question, authorized lab VMs and telemetry, appropriate role access, and the evidence available at the time, investigate network behavior and communicate a defensible, actionable, revisable assessment to the relevant decision owner. Produce a traceable evidence annex, describe expected and observed behavior, distinguish observations from inference, consider credible alternatives, state evidence gaps and recommend a proportionate next action. Preserve the first and revised work after feedback. Mission-specific outcomes and acceptable work characteristics require local SME confirmation.
 
