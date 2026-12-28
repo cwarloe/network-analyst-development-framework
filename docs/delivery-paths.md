@@ -11,7 +11,7 @@ Every NADF lab lesson can reach a learner in two ways. Both start from the same 
 | Multi-machine labs | Separate VMs on the range | Containers on one private bridge on the box |
 | Security Onion | A grid on the range, or a separate Import node; the lesson package carries an import playbook for it | A separate Import node ([setup](../lab/security-onion-setup.md)); `sudo nadf-lab so-import` from the box |
 | Build on GitHub (Actions, Run workflow) | **D2.3 RapidCMI5 package**, **DNS native-tool RapidCMI5 course**, **Network application native-tool RapidCMI5 course**, **RangeOS import files** | **Offline HTML lessons** |
-| How-to | [RangeOS import steps](../lab/rangeos/IMPORT-STEPS.md), [analyst lab](../lab/README.md#build-the-reusable-analyst-lab) | [One lab box](../lab/contabo/README.md) |
+| How-to | [RangeOS import steps](../lab/rangeos/IMPORT-STEPS.md), [analyst lab](../lab/README.md#build-the-reusable-analyst-lab) | [One lab box](../lab/contabo/README.md), [start-to-finish walkthrough](../lab/contabo/WALKTHROUGH.md) |
 
 ## What both paths share
 

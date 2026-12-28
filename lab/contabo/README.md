@@ -10,6 +10,8 @@ Each step below is marked:
 
 Ordering, paying for and cancelling the server are yours. Nothing in this repository creates a paid server.
 
+For every step in order, from ordering the server to the first lesson, with each term explained, follow [the walkthrough](WALKTHROUGH.md).
+
 ## What you get
 
 | Piece | What it is |
