@@ -10,6 +10,21 @@ Each finding is marked:
 
 No step here has been watched end to end on a live range from this repo. [RANGEOS-MOODLE-LABS.md](../lab/rangeos/RANGEOS-MOODLE-LABS.md) covers lab design and commissioning; this page covers the package and the launch.
 
+## Gate 1: the Start button
+
+Nothing else matters until a Student sees **Start**. No scenario or VM is reachable without it. In Moodle's cmi5 activity (mod_cmi5) the button is missing for only these reasons:
+
+| Cause | What you see | How to check before upload | Basis |
+|---|---|---|---|
+| The account lacks `mod/cmi5:launch`: only the Student role has it by default | The AU list shows, but no button in any row | Test with a Student account, not a teacher or manager | Documented (`db/access.php`, `view.php`) |
+| `cmi5.xml` is not at the ZIP root (the folder was zipped, or the outer download wrapper was uploaded) | Upload fails: "cmi5.xml not found in the package" | `check-cmi5-package.py` P1 | Verified with mod_cmi5's own parser |
+| `<au>` elements sit inside `<course>` or another wrapper | "No assignable units found in this package" | P3 | Verified with mod_cmi5's own parser |
+| Namespace-prefixed elements (`<cmi5:au>`) | Upload fails: "Missing course element" | P2 | Verified with mod_cmi5's own parser |
+| Every AU is already satisfied | The top card says the course is done; rows say Review | Use a fresh registration | Documented |
+| The ZIP was added as a File, SCORM package or Moodle plugin instead of a cmi5 Activity | No cmi5 page at all | Add Activity > cmi5 | Inferred |
+
+Two of these can be tested with Moodle's real parser before upload: `php tools/mod-cmi5-parse.php <mod_cmi5 checkout>/classes/cmi5_package.php package.zip` prints how many Start buttons Moodle will show. Test gate 1 with the smallest package that can pass it, then gate 2 (the VM), then the real lesson.
+
 ## The launch chain
 
 A learner sees a working lab only if every link holds. When one breaks, the learner usually sees the same thing: no button, or a lesson with no console.
@@ -41,7 +56,7 @@ Check in this order:
 
 1. **Role.** Test with a Student account. `mod/cmi5:launch` is granted to students only (documented, mod_cmi5 `db/access.php`). An admin sees it; an editing teacher does not.
 2. **Package shape.** `cmi5.xml` must be at the root, not inside a folder. Upload the inner cmi5 ZIP, not a GitHub artifact wrapper (documented, mod_cmi5 reads `tempdir/cmi5.xml` only; verified in the repo, the workflows say so).
-3. **Namespace.** Write `xmlns="..."` in double quotes and use unprefixed `<course>`, `<block>`, `<au>`. mod_cmi5 removes only a double-quoted default namespace before reading (documented).
+3. **Where the AUs sit.** Put `<au>` elements directly under `<courseStructure>` or inside `<block>`, never inside `<course>` or another wrapper, and use unprefixed names (`<au>`, not `<cmi5:au>`). Otherwise Moodle says "No assignable units found in this package" or rejects the file (verified: mod_cmi5's own parser run on test copies of the Palo Alto zip).
 4. **AUs.** At least one `<au>` with an id, title and existing `url`. Once every AU is satisfied the "next" card is replaced by "course satisfied", but each row keeps its Review button (documented).
 
 ### 3. The lesson opens but no VM or console
@@ -77,8 +92,8 @@ Run `python3 tools/check-cmi5-package.py package.zip --show-ids` first. It cover
 | ID | Check | Fail means |
 |---|---|---|
 | P1 | `cmi5.xml` at the ZIP root; inner cmi5 ZIP, not a wrapper | No AUs in Moodle |
-| P2 | `cmi5.xml` parses; double-quoted default `xmlns`; no prefixes; `<course id>` | Package rejected |
-| P3 | Every AU: absolute IRI id, title, `url` that exists, valid `moveOn`, `launchMethod`, `masteryScore` 0 to 1, JSON `launchParameters` | No button, or a broken launch |
+| P2 | `cmi5.xml` parses; no namespace prefixes; `<course id>` | Package rejected |
+| P3 | AUs directly under `<courseStructure>` or `<block>`; every AU: absolute IRI id, title, `url` that exists, valid `moveOn`, `launchMethod`, `masteryScore` 0 to 1, JSON `launchParameters` | No button, or a broken launch |
 | P4 | AU ids unique | Moodle merges AUs |
 | P5 | Course id has no version suffix (warning) | Mappings orphaned on each release |
 | R2 | Player `index.html` script and style paths exist | Blank page |

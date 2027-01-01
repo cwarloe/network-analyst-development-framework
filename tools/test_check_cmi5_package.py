@@ -94,10 +94,20 @@ class CheckTests(unittest.TestCase):
         report = self.run_check(good_files(), prefix="course/")
         self.assertIn("P1", self.ids(report))
 
-    def test_single_quoted_namespace(self):
+    def test_prefixed_elements(self):
         files = good_files()
-        files["cmi5.xml"] = xml([("live_lab", "Live lab", "live-lab")], quote="'")
+        files["cmi5.xml"] = files["cmi5.xml"].replace("<au ", "<c:au ").replace("</au>", "</c:au>").replace(
+            "<courseStructure ", '<courseStructure xmlns:c="https://w3id.org/xapi/profiles/cmi5/v1/CourseStructure.xsd" ')
         self.assertIn("P2", self.ids(self.run_check(files)))
+
+    def test_au_inside_course_element(self):
+        files = good_files()
+        x = files["cmi5.xml"]
+        block = x[x.index("<block"):x.index("</courseStructure>")]
+        x = x.replace(block, "").replace("</course>", block.replace("<block", "<blocks").replace("</block>", "</blocks>") + "</course>")
+        files["cmi5.xml"] = x
+        report = self.run_check(files)
+        self.assertTrue(any(i["id"] == "P3" and "inside <course>" in i["message"] for i in report.items), report.items)
 
     def test_missing_launch_file(self):
         files = good_files()

@@ -145,11 +145,6 @@ def check_manifest(pkg, report):
                     "looks only there and shows no AUs, so no Start button." + hint)
         return None
     raw = pkg.text("cmi5.xml")
-    m = re.search(r"<courseStructure\b[^>]*>", raw)
-    if m and re.search(r"\sxmlns\s*=\s*'", m.group(0)):
-        report.fail("P2", "cmi5.xml", "The default xmlns on <courseStructure> uses single quotes. "
-                    "mod_cmi5 only strips a double-quoted xmlns before reading the file, so it will not "
-                    "find <course> and rejects the package.")
     if re.search(r"<\w+:(courseStructure|course|block|au)\b", raw):
         report.fail("P2", "cmi5.xml", "Elements use a namespace prefix (for example <cmi5:au>). mod_cmi5 "
                     "reads unprefixed <course>, <block> and <au> only.")
@@ -231,8 +226,13 @@ def check_manifest(pkg, report):
         return au
 
     walk(root, "")
+    hidden = [el for el in root.iter() if local(el.tag) == "au"]
+    if len(hidden) > len(aus):
+        report.fail("P3", "cmi5.xml", f"{len(hidden) - len(aus)} <au> element(s) sit inside <course> or "
+                    "another wrapper. Moodle reads AUs only directly under <courseStructure> or inside "
+                    "<block>, so it says 'No assignable units found' and shows no Start button.")
     if not aus:
-        report.fail("P3", "cmi5.xml", "No <au> elements. Moodle shows no Start button without AUs.")
+        report.fail("P3", "cmi5.xml", "No <au> elements Moodle can read, so no Start button.")
     return {"course_id": course_id, "course_title": langstring(next((c for c in course if local(c.tag) == "title"), None)),
             "aus": aus, "blocks": blocks}
 
