@@ -20,6 +20,8 @@ jobs:
         run: python3 tools/test_rangeos_inventory.py -v
       - name: RangeOS provisioning offline fixtures
         run: python3 tools/test_rangeos_provision.py -v
+      - name: cmi5 package checker fixtures
+        run: python3 tools/test_check_cmi5_package.py -v
 
   narrative-dates:
     name: narrative dates, IDs, and surnames

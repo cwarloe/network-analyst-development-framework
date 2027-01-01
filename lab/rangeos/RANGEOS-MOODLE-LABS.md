@@ -67,6 +67,7 @@ NADF DNS lab fixtures have documented local verification, and cmi5 packages can 
 ## References
 
 - [NADF RangeOS import and provisioning guide](IMPORT-STEPS.md)
+- [Lesson build guide: launch chain, failures and checklist](../../docs/rangeos-moodle-lesson-build-guide.md), the [LLM build prompt](../../docs/llm-lesson-build-prompt.md) and [`tools/check-cmi5-package.py`](../../tools/check-cmi5-package.py)
 - [By Light Moodle RangeOS integration](https://github.com/ByLightSDC/moodle-mod_rangeos)
 - [By Light RapidCMI5](https://github.com/ByLightSDC/rapidcmi5)
 - [cmi5 specification](https://github.com/AICC/CMI-5_Spec_Current)
